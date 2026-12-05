@@ -34,6 +34,8 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The secret and the variables live in the "demo" environment, limited to the main branch.
+    environment: demo
     outputs:
       present: ${{ steps.config.outputs.present }}
     steps:
@@ -95,6 +97,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: demo
     env:
       SSH_HOST: ${{ vars.DEMO_SSH_HOST }}
       SSH_USER: ${{ vars.DEMO_SSH_USER }}
@@ -113,9 +116,23 @@ jobs:
           name: build
           path: public/build
 
+      # A slower run must never replace a newer deployment: only the head of main is published.
+      - name: Le commit testé est toujours la tête de main
+        id: fresh
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          main_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$main_sha" = "$HEAD_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Déploiement sauté : $HEAD_SHA n'est plus la tête de main ($main_sha), un run plus récent publiera."
+          fi
+
       # The key of the server comes from a variable checked once by hand, never from ssh-keyscan
       # (which would trust whoever answers). If the server changes its key, ssh stops here.
       - name: Configuration SSH
+        if: steps.fresh.outputs.current == 'true'
         env:
           SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
           KNOWN_HOSTS: ${{ vars.DEMO_SSH_KNOWN_HOSTS }}
@@ -129,6 +146,7 @@ jobs:
             "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
 
       - name: Envoi du code et des assets, installation
+        if: steps.fresh.outputs.current == 'true'
         run: |
           ssh demo 'test -d triage-demo.git || git init --bare -q triage-demo.git; mkdir -p triage-demo/public'
           git push --force demo:triage-demo.git HEAD:refs/heads/main
@@ -137,4 +155,5 @@ jobs:
           ssh demo 'git --git-dir=triage-demo.git --work-tree=triage-demo checkout -f main && bash triage-demo/deploy/deploy.sh'
 
       - name: La démo répond
+        if: steps.fresh.outputs.current == 'true'
         run: curl --fail --silent --show-error --output /dev/null "${DEMO_URL%/}/up"

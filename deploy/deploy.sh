@@ -29,13 +29,15 @@ composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 # Only once: a new key would log every visitor out, nothing more (the demo stores no secret).
 grep -qE "^APP_KEY=[\"']?base64:" .env || php artisan key:generate --force
 
-php artisan config:clear
+# Checked BEFORE anything is erased: debug off, HTTPS, secure cookie, no known password, nothing
+# sent, simulated AI. A wrong .env stops the script while the database is still intact.
+php artisan config:clear && php artisan triage:check-deployment
 # Fresh tables and fictional data at each deployment: the demo keeps nothing, and its schema always
 # matches the code. Refused unless DEMO_MODE is on and the database is the one of DEMO_DATABASE.
 php artisan triage:demo-reset
 php artisan optimize
 
-# Debug off, HTTPS, secure cookie, no known password, nothing sent, simulated AI.
+# Final check, on the cached configuration.
 php artisan triage:check-deployment
 
 echo ">> Démo à jour"

@@ -5,7 +5,7 @@ fictifs, IA simulée, base recréée chaque nuit) sur alwaysdata, l'hébergeur d
 StagePilot. Ce que garantit le mode démo est décrit dans le [README](../README.md#mode-démo).
 
 Rien n'est encore en ligne : le dépôt contient la configuration, et le déploiement automatique
-reste inactif tant que le secret et les variables de l'étape 7 n'existent pas.
+reste inactif tant que le secret et les variables de l'environnement `demo` (étape 7) n'existent pas.
 
 | Fichier | Rôle |
 |---|---|
@@ -18,7 +18,10 @@ Dans les commandes, remplacez `<compte>` par le nom du compte alwaysdata.
 > **À vérifier dans le panneau alwaysdata avant de commencer.** Ces points n'ont pas été vérifiés
 > pendant la préparation : l'espace disque de l'offre gratuite (le dossier `vendor/` de Triage en
 > prend une bonne partie), la version de PHP proposée (8.3 ou plus est obligatoire) et la fréquence
-> minimale des tâches planifiées.
+> minimale des tâches planifiées, l'emplacement du menu **Environnement > PHP** (étape 1) et
+> l'empreinte SSH « publiée par alwaysdata » (étape 3), à comparer à celle que donne
+> `ssh-keyscan ssh-<compte>.alwaysdata.net | ssh-keygen -lf -` lancé depuis une machine de
+> confiance.
 
 ## 1. Un compte réservé à la démo
 
@@ -26,7 +29,7 @@ Créez un compte alwaysdata (offre gratuite) **à part de celui de StagePilot**.
 déploiement de la démo ne pourra alors rien toucher d'autre, et la démo a son propre espace disque
 et sa propre base. Son adresse sera `https://<compte>.alwaysdata.net`.
 
-Panneau > **Environnement > PHP** : choisissez PHP 8.3 ou plus récent.
+Panneau, menu PHP (voir l'encadré « À vérifier ») : choisissez PHP 8.3 ou plus récent.
 
 ## 2. La base de données
 
@@ -52,7 +55,7 @@ ssh <compte>@ssh-<compte>.alwaysdata.net
 ```
 
 À la première connexion, `ssh` affiche l'empreinte du serveur : comparez-la avec celle qu'indique
-la documentation d'alwaysdata avant d'accepter. La ligne acceptée est alors dans
+celle publiée par alwaysdata (encadré « À vérifier ») avant d'accepter. La ligne acceptée est alors dans
 `~/.ssh/known_hosts` du PC ; elle resservira à l'étape 7.
 
 ## 4. Le `.env` du serveur
@@ -93,9 +96,9 @@ ssh <compte>@ssh-<compte>.alwaysdata.net 'bash triage-demo/deploy/deploy.sh'
 ```
 
 Il refuse de tourner si le `.env` n'a pas `DEMO_MODE=true`. Il installe les dépendances, génère la
-clé une seule fois, recrée la base avec les données fictives (`triage:demo-reset`, accepté sur une
-base vide ou marquée par la démo, refusé sur toute autre), met la configuration en cache et finit
-par `triage:check-deployment` : le script échoue si le débogage est actif, si l'adresse n'est pas
+clé une seule fois, lance `triage:check-deployment` **avant** d'effacer quoi que ce soit, recrée la base avec les données fictives (`triage:demo-reset`, accepté sur une
+base vide ou marquée par la démo, refusé sur toute autre), met la configuration en cache et refait
+le même contrôle : le script échoue si le débogage est actif, si l'adresse n'est pas
 en HTTPS, si un compte a un mot de passe connu, si un e-mail peut partir ou si l'IA n'est pas
 simulée.
 
@@ -148,11 +151,14 @@ Panneau > **Avancé > Tâches planifiées > Ajouter** :
   (`*/5 * * * *`).
 
 Le planificateur lance `triage:demo-reset` à 4 h (`DEMO_RESET_AT`), heure de Paris. Avec un
-passage toutes les 5 minutes, 4 h 00 tombe toujours sur un passage. Pour vérifier le lendemain :
+passage toutes les 5 minutes, 4 h 00 tombe toujours sur un passage. Pour vérifier le lendemain, lisez la date de la dernière remise à zéro (colonne `seeded_at` de
+la table `demo_marker`) :
 
 ```bash
-ssh <compte>@ssh-<compte>.alwaysdata.net 'tail -n 20 triage-demo/storage/logs/laravel*.log'
+ssh <compte>@ssh-<compte>.alwaysdata.net 'cd triage-demo && php artisan tinker --execute="echo DB::table(\"demo_marker\")->max(\"seeded_at\");"'
 ```
+
+Elle doit dater de 4 h du matin.
 
 ## 7. Le déploiement automatique (facultatif)
 
@@ -167,7 +173,9 @@ inactif » et ne publie rien.
    ssh <compte>@ssh-<compte>.alwaysdata.net 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys' < ~/.ssh/triage_demo_deploy.pub
    ```
 
-2. Sur GitHub, **Settings > Secrets and variables > Actions** :
+2. Sur GitHub, **Settings > Environments > New environment** : créez l'environnement `demo`, puis
+   « Deployment branches and tags » > **Selected branches and tags** > ajoutez la branche `main`.
+   Dans cet environnement (et non dans les secrets du dépôt), ajoutez le secret et les variables :
 
    | Type | Nom | Valeur |
    |---|---|---|
@@ -176,6 +184,9 @@ inactif » et ne publie rien.
    | Variable | `DEMO_SSH_USER` | `<compte>` |
    | Variable | `DEMO_SSH_KNOWN_HOSTS` | la ligne du serveur dans `~/.ssh/known_hosts` du PC (étape 3) : `ssh-keygen -F ssh-<compte>.alwaysdata.net` l'affiche |
    | Variable | `DEMO_URL` | `https://<compte>.alwaysdata.net` |
+
+   Les jobs `check` et `deploy` déclarent `environment: demo` : seule la branche `main` peut lire
+   la clé. Le job `deploy` saute la publication si le commit testé n'est plus la tête de `main`.
 
    La ligne `known_hosts` est publique : une variable suffit. Le workflow ne lit jamais la clé du
    serveur avec `ssh-keyscan`, qui croirait n'importe quelle machine qui répond. Si alwaysdata
@@ -195,7 +206,7 @@ inactif » et ne publie rien.
 Seul un push sur `main` de ce dépôt déploie : une pull request, même depuis une copie dont la
 branche s'appelle `main`, ne déclenche rien.
 
-Pour couper le déploiement automatique, supprimez le secret `DEMO_SSH_KEY`, puis la ligne
+Pour couper le déploiement automatique, supprimez le secret `DEMO_SSH_KEY` de l'environnement `demo`, puis la ligne
 `github-deploy-demo` de `~/.ssh/authorized_keys` sur le serveur.
 
 ## En cas de problème
