@@ -108,10 +108,21 @@ Le mode est désactivé par défaut et ne change rien quand il l'est.
 | Aucun envoi | Les e-mails sont jetés (`MAIL_MAILER` forcé à `array`), le mot de passe oublié est refusé. |
 | Données fictives | Les 8 comptes `@triage.test` et les 15 tickets de démonstration, avec des mots de passe aléatoires que personne ne connaît. |
 | Remise à zéro | `php artisan triage:demo-reset` recrée toute la base ; le planificateur la lance chaque nuit (`DEMO_RESET_AT`, 4 h par défaut). |
-| Limites de débit | Entrée en démo : 10 par minute et par adresse IP ; connexion : 10 essais par minute et par IP, en plus des limites habituelles. |
+| Limites de débit | Entrée en démo : 10 par minute et par adresse IP ; connexion : 10 essais par minute et par IP, en plus des limites habituelles. Derrière un proxy, voir `TRUSTED_PROXIES` plus bas. |
 
 **La base de la démo est effacée chaque nuit** : n'activez jamais ce mode sur une base qui
-contient de vraies données. La commande de remise à zéro refuse de tourner sans `DEMO_MODE=true`.
+contient de vraies données. La commande de remise à zéro a deux verrous indépendants : elle
+refuse de tourner sans `DEMO_MODE=true`, et sur toute base qui n'est pas celle nommée par
+`DEMO_DATABASE`. Elle refuse aussi une base qui contient des comptes sans porter le repère écrit
+par les données de démonstration (table `demo_marker`) : une base de production n'est jamais
+effacée, même avec ces deux variables recopiées par erreur.
+
+**Ce qui s'écrit quand même, volontairement** : la connexion, la déconnexion et l'entrée en démo
+passent le verrou de lecture seule, et c'est voulu : ouvrir ou fermer une session doit écrire.
+Elles écrivent la session (table `sessions`), les compteurs des limites de débit (cache), le
+journal de sécurité (fichier `storage/logs/audit-*.log`) et, à la déconnexion, le
+`remember_token` du compte fictif, que Laravel renouvelle quand il existe. Rien qui se voie dans
+la démo, rien qui survive à la remise à zéro.
 
 ### Lancer la démo en local
 
@@ -119,12 +130,14 @@ Après l'installation ci-dessus (SQLite), dans `.env` :
 
 ```dotenv
 DEMO_MODE=true
+DEMO_DATABASE=   # le nom de la base, affiché par la commande de remise à zéro si elle refuse
 ```
 
 puis :
 
 ```bash
 php artisan config:clear
+php artisan migrate:fresh --seed  # la première fois : données fictives et repère de la démo
 php artisan triage:demo-reset   # base recréée, données fictives
 php artisan serve               # http://localhost:8000, boutons « Essayer la démo »
 php artisan schedule:work       # facultatif : la remise à zéro de la nuit
@@ -146,11 +159,20 @@ démo** (MySQL, MariaDB ou SQLite), HTTPS et une tâche cron. Variables d'enviro
 | `SESSION_SECURE_COOKIE` | `true` |
 | `DB_*` | la base réservée à la démo, avec un compte qui n'est pas `root` |
 | `DEMO_MODE` | `true` |
+| `DEMO_DATABASE` | le nom de la base de la démo, la même valeur que `DB_DATABASE` |
 | `AI_ENABLED`, `ANTHROPIC_API_KEY` | `false`, vide : la démo n'en a pas besoin |
-| `TRUSTED_PROXIES` | l'adresse du proxy de l'hébergeur, s'il y en a un (limites par IP justes) |
+| `TRUSTED_PROXIES` | **obligatoire derrière un proxy** : l'adresse (ou la plage) du proxy de l'hébergeur |
+
+**`TRUSTED_PROXIES` derrière le proxy de l'hébergeur.** La plupart des hébergeurs placent un
+proxy (ou un répartiteur de charge) devant l'application : sans `TRUSTED_PROXIES`, Laravel voit
+l'adresse de ce proxy pour tous les visiteurs. Toutes les limites par adresse IP (entrée en démo,
+connexion, API) deviennent alors **une seule limite partagée par tout le monde** : un seul
+visiteur trop pressé bloque l'entrée de tous les autres. Renseignez l'adresse ou la plage donnée
+par l'hébergeur, jamais `*` si l'application est aussi joignable sans passer par le proxy (un
+visiteur pourrait alors choisir son adresse avec l'en-tête `X-Forwarded-For`).
 
 Puis, une fois : `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`,
-`php artisan triage:demo-reset`, `php artisan config:cache`, et
+`php artisan triage:demo-reset` (accepté sur la base encore vide), `php artisan config:cache`, et
 `php artisan triage:check-deployment`, qui vérifie aussi que rien ne part de la démo. La tâche
 cron lance `php artisan schedule:run` chaque minute : elle fait la remise à zéro de la nuit.
 
