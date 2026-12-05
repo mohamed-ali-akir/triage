@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Models\User;
+use App\Services\Demo\DemoMode;
+use App\Services\Demo\ReadOnlyGuard;
 use App\Services\Kb\FullTextKbSearch;
 use App\Services\Kb\KbSearch;
 use App\Services\Kb\KeywordKbSearch;
@@ -27,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // One guard per application: the middleware turns it on and off around each request.
+        $this->app->singleton(ReadOnlyGuard::class);
+
         // Full-text search where the database offers it, keyword matching elsewhere (SQLite).
         $this->app->bind(KbSearch::class, function (): KbSearch {
             return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)
@@ -37,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        DemoMode::lockDown();
         $this->defineGates();
         $this->defineRateLimits();
         $this->writeAuditJournal();
@@ -77,6 +83,10 @@ class AppServiceProvider extends ServiceProvider
         // (see App\Livewire\TicketThread), counted per account.
         RateLimiter::for('ticket-messages', fn (Request $request): Limit => Limit::perMinute((int) config('security.limits.messages_per_minute'))
             ->by('user|'.$request->user()?->getAuthIdentifier()));
+
+        // Entries into the public demo, per IP address.
+        RateLimiter::for('demo-entry', fn (Request $request): Limit => Limit::perMinute((int) config('demo.entries_per_minute'))
+            ->by('demo-entry|'.$request->ip()));
     }
 
     /**

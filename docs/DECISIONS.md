@@ -736,7 +736,22 @@ exigent Kotlin 2.2. Les quatre pull requests de Dependabot échouaient donc chac
 mise à niveau est faite d'un bloc (Gradle 9.9, plugin Android 9.5, Kotlin 2.5). Le plugin Android 9
 compile lui-même le Kotlin. `targetSdk` reste à 35 : le relever change le comportement d'Android.
 
-### D105 — Les délais du tableau de bord calculés ensemble
+### D105 — Une démo publique en lecture seule, verrouillée sur le serveur
+
+`DEMO_MODE=true` fait du site une vitrine : un bouton par profil, sans mot de passe. Rien ne
+s'écrit, à deux niveaux : le middleware refuse toute requête d'écriture, et pendant les autres la
+base refuse tout `INSERT`, `UPDATE` ou `DELETE` hors sessions, cache et file (`ReadOnlyGuard`).
+L'IA est une simulation déterministe, les e-mails partent dans le vide. La base de la démo lui est
+réservée : elle est recréée chaque nuit (`triage:demo-reset`). Sans `DEMO_MODE`, rien ne change.
+
+### D106 — Deux verrous indépendants avant d'effacer la base de la démo
+
+`triage:demo-reset` lance `migrate:fresh` : `DEMO_MODE` seul ne suffit pas. La base courante doit
+aussi porter le nom donné exprès dans `DEMO_DATABASE`, et être soit vide (aucun utilisateur), soit
+marquée par `DemoSeeder` (une ligne dans `demo_marker`, écrite seulement en mode démo). Une base de
+production n'a jamais ce repère : même avec les deux variables mal recopiées, rien n'est effacé.
+
+### D107 — Les délais du tableau de bord calculés ensemble
 
 `DashboardStatistics::delays()` rend le délai moyen de prise en charge, celui de résolution et le
 résumé des objectifs. Les tickets résolus sont lus une seule fois pour le délai de résolution et

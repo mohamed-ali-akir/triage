@@ -2,9 +2,11 @@
 
 use App\Exceptions\TicketWorkflowException;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnforceDemoReadOnly;
 use App\Http\Middleware\EnsureAccountIsSecured;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Session\Middleware\AuthenticatesSessions;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,7 +29,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
             EnsureAccountIsSecured::class,
+            // Public demo only (DEMO_MODE): nothing can be written. Does nothing otherwise.
+            EnforceDemoReadOnly::class,
         ]);
+
+        $middleware->api(append: [EnforceDemoReadOnly::class]);
+
+        // A write of the demo is refused as soon as the rate limit has counted it, before the
+        // session check, the bindings and the policies. Appended last, the lock ran after
+        // AuthenticateSession, which fails (error 500) when the default guard is not a session
+        // guard, for example after a request authenticated by Sanctum in the same application.
+        $middleware->prependToPriorityList(before: AuthenticatesSessions::class, prepend: EnforceDemoReadOnly::class);
 
         // The "api" rate limit is defined in AppServiceProvider.
         $middleware->throttleApi();

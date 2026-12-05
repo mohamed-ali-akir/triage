@@ -17,6 +17,10 @@
         </div>
 
         <x-card>
+            @if (config('demo.enabled'))
+                <x-flash />
+            @endif
+
             {{ $slot }}
         </x-card>
     </div>

@@ -3,10 +3,12 @@
 namespace App\Livewire;
 
 use App\Actions\Tickets\PostTicketMessage;
+use App\Exceptions\DemoReadOnlyException;
 use App\Models\AiSuggestion;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Services\Demo\DemoMode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -50,6 +52,13 @@ class TicketThread extends Component
         $this->authorize($this->isInternal ? 'writeInternalNote' : 'reply', $this->ticket);
 
         $this->validate();
+
+        // The database of the public demo refuses the write anyway (ReadOnlyGuard): say it kindly.
+        if (DemoMode::enabled()) {
+            $this->addError('body', DemoReadOnlyException::MESSAGE);
+
+            return;
+        }
 
         // One account cannot flood a thread, nor the mailbox of the other party.
         $limiterKey = 'ticket-message|'.$this->currentUser()->id;

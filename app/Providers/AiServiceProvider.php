@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Services\Ai\AiProvider;
 use App\Services\Ai\Providers\AnthropicProvider;
+use App\Services\Ai\Providers\DemoAiProvider;
 use App\Services\Ai\Providers\FakeAiProvider;
 use App\Services\Ai\Providers\OllamaProvider;
+use App\Services\Demo\DemoMode;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -16,10 +18,15 @@ class AiServiceProvider extends ServiceProvider
     /**
      * Choose the provider from the configuration (AI_PROVIDER in .env).
      * It is a singleton so that tests can script the fake provider.
+     * The public demo always gets the simulation: no key is read, no real client is built.
      */
     public function register(): void
     {
         $this->app->singleton(AiProvider::class, function (): AiProvider {
+            if (DemoMode::enabled()) {
+                return new DemoAiProvider;
+            }
+
             $provider = config('ai.provider');
 
             return match ($provider) {

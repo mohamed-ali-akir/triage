@@ -104,9 +104,16 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $email = Str::transliterate(Str::lower((string) $request->string(Fortify::username())));
 
-        return [
+        $limits = [
             Limit::perMinute(5)->by($email.'|'.$request->ip()),
             Limit::perMinutes(15, 20)->by('account|'.$email),
         ];
+
+        // A public demo is a target: one IP address cannot try many addresses either.
+        if (config('demo.enabled')) {
+            $limits[] = Limit::perMinute((int) config('demo.logins_per_minute'))->by('demo-login|'.$request->ip());
+        }
+
+        return $limits;
     }
 }
