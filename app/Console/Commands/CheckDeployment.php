@@ -78,10 +78,22 @@ class CheckDeployment extends Command
      */
     private function publicDemoChecks(): array
     {
+        $ai = $this->aiProviderInUse();
+
         return [
             ['Démo : aucun e-mail ne part', config('mail.default') === 'array', 'Le mode démo doit forcer MAIL_MAILER=array (DemoMode::lockDown).'],
-            ['Démo : l\'IA est simulée', app(AiProvider::class) instanceof DemoAiProvider, 'Le mode démo doit utiliser DemoAiProvider (AiServiceProvider).'],
+            ['Démo : l\'IA est simulée', $ai instanceof DemoAiProvider, "Le fournisseur d'IA utilisé est « {$ai->name()} » : le mode démo doit utiliser DemoAiProvider (AiServiceProvider)."],
         ];
+    }
+
+    /**
+     * The AI provider the application really gets, built by the container from the configuration
+     * of this server. Typed by its contract: what it is depends on DEMO_MODE and AI_PROVIDER here,
+     * not on the configuration of the machine where the code is analysed.
+     */
+    private function aiProviderInUse(): AiProvider
+    {
+        return $this->laravel->make(AiProvider::class);
     }
 
     /**

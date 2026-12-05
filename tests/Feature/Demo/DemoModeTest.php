@@ -63,6 +63,22 @@ function recordWrites(): ArrayObject
 }
 
 /**
+ * A server of the demo that passes every other point of triage:check-deployment.
+ */
+function configureDemoServer(): void
+{
+    enableDemo();
+    test()->seed();
+    app()->detectEnvironment(fn () => 'production');
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://demo.exemple.test',
+        'session.secure' => true,
+        'database.connections.'.config('database.default').'.username' => 'triage',
+    ]);
+}
+
+/**
  * The nightly reset, as declared in routes/console.php.
  */
 function demoResetTask(): Event
@@ -487,19 +503,21 @@ describe('the nightly reset', function () {
     });
 
     it('passes the deployment check of a demo', function () {
-        enableDemo();
-        $this->seed();
-        app()->detectEnvironment(fn () => 'production');
-        config([
-            'app.debug' => false,
-            'app.url' => 'https://demo.exemple.test',
-            'session.secure' => true,
-            'database.connections.'.config('database.default').'.username' => 'triage',
-        ]);
+        configureDemoServer();
 
         $this->artisan('triage:check-deployment')
             ->expectsOutputToContain('Démo : aucun e-mail ne part')
             ->expectsOutputToContain('Démo : l\'IA est simulée')
             ->assertSuccessful();
+    });
+
+    it('fails the deployment check when the AI really used is not the simulation', function () {
+        configureDemoServer();
+        // Whatever the reason (a binding changed, a provider resolved too early): a real client.
+        app()->instance(AiProvider::class, new FakeAiProvider);
+
+        $this->artisan('triage:check-deployment')
+            ->expectsOutputToContain('Le fournisseur d\'IA utilisé est « fake »')
+            ->assertFailed();
     });
 });
