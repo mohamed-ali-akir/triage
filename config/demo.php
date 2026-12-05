@@ -17,7 +17,8 @@ return [
     |
     */
 
-    'enabled' => (bool) env('DEMO_MODE', false),
+    // Only a real "true" (true, 1, on, yes) turns it on: a cast would read "no" or "off" as true.
+    'enabled' => filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN),
 
     // One fictional account per profile of the application (created by DemoSeeder).
     'accounts' => [

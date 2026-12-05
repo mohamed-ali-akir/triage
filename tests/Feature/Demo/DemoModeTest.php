@@ -83,6 +83,38 @@ describe('when the demo mode is off (default)', function () {
             ->and(DemoMode::enabled())->toBeFalse();
     });
 
+    it('reads DEMO_MODE as a real boolean: « no » or « off » never turn it on', function (?string $value, bool $enabled) {
+        $read = function () use ($value): bool {
+            foreach (['_ENV', '_SERVER'] as $variables) {
+                if ($value === null) {
+                    unset($GLOBALS[$variables]['DEMO_MODE']);
+                } else {
+                    $GLOBALS[$variables]['DEMO_MODE'] = $value;
+                }
+            }
+
+            try {
+                return (require base_path('config/demo.php'))['enabled'];
+            } finally {
+                unset($_ENV['DEMO_MODE'], $_SERVER['DEMO_MODE']);
+            }
+        };
+
+        expect($read())->toBe($enabled);
+    })->with([
+        'absent' => [null, false],
+        'vide' => ['', false],
+        'false' => ['false', false],
+        '0' => ['0', false],
+        'no' => ['no', false],
+        'off' => ['off', false],
+        'n\'importe quoi' => ['peut-être', false],
+        'true' => ['true', true],
+        '1' => ['1', true],
+        'on' => ['on', true],
+        'yes' => ['yes', true],
+    ]);
+
     it('has no demo entry and no demo banner', function () {
         $this->get('/login')->assertOk()->assertDontSee('Essayer la démo');
         $this->post('/demo/technicien')->assertNotFound();
