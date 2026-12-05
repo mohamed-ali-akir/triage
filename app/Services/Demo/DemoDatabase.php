@@ -31,7 +31,7 @@ class DemoDatabase
         }
 
         if ($expected !== $current) {
-            return 'la base courante n\'est pas celle de DEMO_DATABASE.';
+            return "DEMO_DATABASE ne désigne pas la base courante (« {$current} »).";
         }
 
         if (Schema::hasTable('users') && DB::table('users')->exists() && ! self::isMarked()) {

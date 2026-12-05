@@ -479,7 +479,7 @@ describe('the nightly reset', function () {
             ->and(collect($queries)->filter(fn (string $sql): bool => ReadOnlyGuard::writesData($sql))->all())->toBe([]);
     })->with([
         'DEMO_DATABASE absent' => [fn () => config(['demo.database' => null]), 'DEMO_DATABASE n\'est pas renseigné'],
-        'une autre base' => [fn () => config(['demo.database' => 'triage_demo']), 'la base courante n\'est pas celle de DEMO_DATABASE'],
+        'une autre base' => [fn () => config(['demo.database' => 'triage_demo']), 'DEMO_DATABASE ne désigne pas la base courante'],
         'la bonne base, sans repère' => [fn () => config(['demo.database' => DB::connection()->getDatabaseName()]), 'la base contient des données mais pas le repère de la démo'],
     ]);
 
