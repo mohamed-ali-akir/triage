@@ -13,10 +13,9 @@
             </x-form.field>
 
             <div class="space-y-1">
-                <label for="attachments" class="block text-sm font-medium text-slate-700">Pièces jointes (facultatif)</label>
-                <input id="attachments" type="file" name="attachments[]" multiple
-                       accept="{{ collect(config('tickets.attachments.extensions'))->map(fn ($extension) => '.'.$extension)->implode(',') }}"
-                       class="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700">
+                <x-form.label for="attachments">Pièces jointes (facultatif)</x-form.label>
+                <x-form.file id="attachments" name="attachments[]" multiple
+                       accept="{{ collect(config('tickets.attachments.extensions'))->map(fn ($extension) => '.'.$extension)->implode(',') }}" />
                 <p class="text-xs text-slate-500">
                     Une capture d'écran de l'erreur aide beaucoup. {{ config('tickets.attachments.max_files_per_upload') }} fichiers au plus,
                     {{ (int) (config('tickets.attachments.max_size_kb') / 1024) }} Mo chacun : {{ implode(', ', (array) config('tickets.attachments.extensions')) }}.
