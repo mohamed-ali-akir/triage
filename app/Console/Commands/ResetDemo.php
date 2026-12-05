@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Demo\DemoDatabase;
 use App\Services\Demo\DemoMode;
 use Illuminate\Console\Command;
 
@@ -16,6 +17,15 @@ class ResetDemo extends Command
         // The whole database is erased: refused anywhere but on the database of a demo.
         if (! DemoMode::enabled()) {
             $this->error('Refusé : DEMO_MODE n\'est pas activé. Cette commande efface toute la base de données.');
+
+            return self::FAILURE;
+        }
+
+        // Second lock, independent of DEMO_MODE: this must be the database of the demo.
+        $refusal = DemoDatabase::refusal();
+
+        if ($refusal !== null) {
+            $this->error('Refusé, rien n\'a été effacé : '.$refusal);
 
             return self::FAILURE;
         }

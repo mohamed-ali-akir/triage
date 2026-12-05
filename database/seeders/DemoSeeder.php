@@ -16,6 +16,7 @@ use App\Models\KbArticle;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Ai\SuggestionReviewer;
+use App\Services\Demo\DemoDatabase;
 use App\Services\Demo\DemoMode;
 use App\Services\Tickets\TicketWorkflow;
 use Illuminate\Database\Seeder;
@@ -77,6 +78,11 @@ class DemoSeeder extends Seeder
 
         // Give the clock back: the seeder moved it to simulate the past.
         Carbon::setTestNow();
+
+        // Only now, with the data complete: the nightly reset may erase this database again.
+        if ($this->publicDemo) {
+            DemoDatabase::mark();
+        }
     }
 
     /**

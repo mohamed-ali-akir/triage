@@ -20,6 +20,11 @@ return [
     // Only a real "true" (true, 1, on, yes) turns it on: a cast would read "no" or "off" as true.
     'enabled' => filter_var(env('DEMO_MODE', false), FILTER_VALIDATE_BOOLEAN),
 
+    // Name of the database of the demo (the same value as DB_DATABASE there). triage:demo-reset
+    // refuses to erase any other database, and a database with data but without the marker of
+    // DemoSeeder. Empty by default: no reset at all.
+    'database' => env('DEMO_DATABASE'),
+
     // One fictional account per profile of the application (created by DemoSeeder).
     'accounts' => [
         'utilisateur' => 'julie.moreau@triage.test',

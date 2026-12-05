@@ -743,3 +743,10 @@ s'écrit, à deux niveaux : le middleware refuse toute requête d'écriture, et 
 base refuse tout `INSERT`, `UPDATE` ou `DELETE` hors sessions, cache et file (`ReadOnlyGuard`).
 L'IA est une simulation déterministe, les e-mails partent dans le vide. La base de la démo lui est
 réservée : elle est recréée chaque nuit (`triage:demo-reset`). Sans `DEMO_MODE`, rien ne change.
+
+### D106 — Deux verrous indépendants avant d'effacer la base de la démo
+
+`triage:demo-reset` lance `migrate:fresh` : `DEMO_MODE` seul ne suffit pas. La base courante doit
+aussi porter le nom donné exprès dans `DEMO_DATABASE`, et être soit vide (aucun utilisateur), soit
+marquée par `DemoSeeder` (une ligne dans `demo_marker`, écrite seulement en mode démo). Une base de
+production n'a jamais ce repère : même avec les deux variables mal recopiées, rien n'est effacé.

@@ -13,6 +13,7 @@ use App\Services\Ai\AiProvider;
 use App\Services\Ai\Providers\DemoAiProvider;
 use App\Services\Ai\Providers\FakeAiProvider;
 use App\Services\Ai\TicketClassifier;
+use App\Services\Demo\DemoDatabase;
 use App\Services\Demo\DemoMode;
 use App\Services\Demo\ReadOnlyGuard;
 use Database\Seeders\ReferenceDataSeeder;
@@ -439,6 +440,50 @@ describe('the nightly reset', function () {
 
         expect(demoResetTask()->filtersPass(app()))->toBeTrue()
             ->and(demoResetTask()->expression)->toBe('0 4 * * *');
+    });
+
+    it('never erases a database that is not the demo one, even with DEMO_MODE on', function (Closure $configure, string $reason) {
+        enableDemo();
+        $this->seed(ReferenceDataSeeder::class);
+        $user = User::factory()->create(['email' => 'vraie.donnee@exemple.test']);
+        $ticket = Ticket::factory()->create();
+        $configure();
+        $queries = [];
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $this->artisan('triage:demo-reset')
+            ->expectsOutputToContain("rien n'a été effacé : {$reason}")
+            ->doesntExpectOutputToContain('Démo remise à zéro')
+            ->assertFailed();
+
+        expect($user->fresh())->not->toBeNull()
+            ->and($ticket->fresh())->not->toBeNull()
+            ->and(collect($queries)->filter(fn (string $sql): bool => ReadOnlyGuard::writesData($sql))->all())->toBe([]);
+    })->with([
+        'DEMO_DATABASE absent' => [fn () => config(['demo.database' => null]), 'DEMO_DATABASE n\'est pas renseigné'],
+        'une autre base' => [fn () => config(['demo.database' => 'triage_demo']), 'la base courante n\'est pas celle de DEMO_DATABASE'],
+        'la bonne base, sans repère' => [fn () => config(['demo.database' => DB::connection()->getDatabaseName()]), 'la base contient des données mais pas le repère de la démo'],
+    ]);
+
+    it('marks the database it seeds in demo mode, and only there', function () {
+        $this->seed();
+        expect(DemoDatabase::isMarked())->toBeFalse();
+
+        enableDemo();
+        $this->seed();
+        config(['demo.database' => DB::connection()->getDatabaseName()]);
+
+        expect(DemoDatabase::isMarked())->toBeTrue()
+            ->and(DemoDatabase::refusal())->toBeNull();
+    });
+
+    it('lets the reset build a brand new database, which has nothing to lose', function () {
+        config(['demo.database' => DB::connection()->getDatabaseName()]);
+
+        expect(User::query()->exists())->toBeFalse()
+            ->and(DemoDatabase::refusal())->toBeNull();
     });
 
     it('passes the deployment check of a demo', function () {
