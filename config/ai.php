@@ -89,6 +89,6 @@ return [
     ],
 
     // Providers that run on our own machine: a call costs nothing.
-    'free_providers' => ['ollama', 'fake'],
+    'free_providers' => ['ollama', 'fake', 'demo'],
 
 ];

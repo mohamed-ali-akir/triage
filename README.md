@@ -95,6 +95,87 @@ L'IA est désactivée par défaut : la démonstration contient déjà des sugges
 `.env`, la file d'attente et la mise en production sont dans
 [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
+## Mode démo
+
+`DEMO_MODE=true` transforme le site en démo publique, sans inscription : la page de connexion
+propose un bouton par profil (salarié, technicien, administrateur) qui ouvre un compte fictif.
+Le mode est désactivé par défaut et ne change rien quand il l'est.
+
+| Garantie | Comment |
+|---|---|
+| Lecture seule, vérifiée sur le serveur | Toute requête d'écriture (POST, PUT, PATCH, DELETE) est refusée, sur le site comme sur l'API ; pendant les autres, la base refuse tout `INSERT`, `UPDATE` et `DELETE` hors sessions, cache et file d'attente. Les formulaires restent visibles : l'envoi affiche « Démo en lecture seule ». |
+| Aucun appel à une IA payante | La classification est simulée et déterministe (mots-clés du ticket), quelle que soit la valeur de `AI_PROVIDER` ; aucune clé n'est lue. |
+| Aucun envoi | Les e-mails sont jetés (`MAIL_MAILER` forcé à `array`), le mot de passe oublié est refusé. |
+| Données fictives | Les 8 comptes `@triage.test` et les 15 tickets de démonstration, avec des mots de passe aléatoires que personne ne connaît. |
+| Remise à zéro | `php artisan triage:demo-reset` recrée toute la base ; le planificateur la lance chaque nuit (`DEMO_RESET_AT`, 4 h par défaut). |
+| Limites de débit | Entrée en démo : 10 par minute et par adresse IP ; connexion : 10 essais par minute et par IP, en plus des limites habituelles. Derrière un proxy, voir `TRUSTED_PROXIES` plus bas. |
+
+**La base de la démo est effacée chaque nuit** : n'activez jamais ce mode sur une base qui
+contient de vraies données. La commande de remise à zéro a deux verrous indépendants : elle
+refuse de tourner sans `DEMO_MODE=true`, et sur toute base qui n'est pas celle nommée par
+`DEMO_DATABASE`. Elle refuse aussi une base qui contient des comptes sans porter le repère écrit
+par les données de démonstration (table `demo_marker`) : une base de production n'est jamais
+effacée, même avec ces deux variables recopiées par erreur.
+
+**Ce qui s'écrit quand même, volontairement** : la connexion, la déconnexion et l'entrée en démo
+passent le verrou de lecture seule, et c'est voulu : ouvrir ou fermer une session doit écrire.
+Elles écrivent la session (table `sessions`), les compteurs des limites de débit (cache), le
+journal de sécurité (fichier `storage/logs/audit-*.log`) et, à la déconnexion, le
+`remember_token` du compte fictif, que Laravel renouvelle quand il existe. Rien qui se voie dans
+la démo, rien qui survive à la remise à zéro.
+
+### Lancer la démo en local
+
+Après l'installation ci-dessus (SQLite), dans `.env` :
+
+```dotenv
+DEMO_MODE=true
+DEMO_DATABASE=   # le nom de la base, affiché par la commande de remise à zéro si elle refuse
+```
+
+puis :
+
+```bash
+php artisan config:clear
+php artisan migrate:fresh --seed  # la première fois : données fictives et repère de la démo
+php artisan triage:demo-reset   # base recréée, données fictives
+php artisan serve               # http://localhost:8000, boutons « Essayer la démo »
+php artisan schedule:work       # facultatif : la remise à zéro de la nuit
+```
+
+Pour revenir au développement normal : `DEMO_MODE=false`, puis `php artisan migrate:fresh --seed`
+(les comptes retrouvent le mot de passe `password`).
+
+### Héberger la démo
+
+Il faut un hébergement PHP 8.3 avec Composer (alwaysdata, un VPS…), une base **réservée à la
+démo** (MySQL, MariaDB ou SQLite), HTTPS et une tâche cron. Variables d'environnement :
+
+| Variable | Valeur |
+|---|---|
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` |
+| `APP_KEY` | générée par `php artisan key:generate --show`, gardée secrète |
+| `APP_URL` | l'adresse HTTPS de la démo |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `DB_*` | la base réservée à la démo, avec un compte qui n'est pas `root` |
+| `DEMO_MODE` | `true` |
+| `DEMO_DATABASE` | le nom de la base de la démo, la même valeur que `DB_DATABASE` |
+| `AI_ENABLED`, `ANTHROPIC_API_KEY` | `false`, vide : la démo n'en a pas besoin |
+| `TRUSTED_PROXIES` | **obligatoire derrière un proxy** : l'adresse (ou la plage) du proxy de l'hébergeur |
+
+**`TRUSTED_PROXIES` derrière le proxy de l'hébergeur.** La plupart des hébergeurs placent un
+proxy (ou un répartiteur de charge) devant l'application : sans `TRUSTED_PROXIES`, Laravel voit
+l'adresse de ce proxy pour tous les visiteurs. Toutes les limites par adresse IP (entrée en démo,
+connexion, API) deviennent alors **une seule limite partagée par tout le monde** : un seul
+visiteur trop pressé bloque l'entrée de tous les autres. Renseignez l'adresse ou la plage donnée
+par l'hébergeur, jamais `*` si l'application est aussi joignable sans passer par le proxy (un
+visiteur pourrait alors choisir son adresse avec l'en-tête `X-Forwarded-For`).
+
+Puis, une fois : `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`,
+`php artisan triage:demo-reset` (accepté sur la base encore vide), `php artisan config:cache`, et
+`php artisan triage:check-deployment`, qui vérifie aussi que rien ne part de la démo. La tâche
+cron lance `php artisan schedule:run` chaque minute : elle fait la remise à zéro de la nuit.
+
 ## Tests et qualité
 
 ```bash
@@ -146,6 +227,8 @@ Le détail : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), le
   des chiffres.
 - Journal de sécurité (connexions, échecs, comptes modifiés) conservé 180 jours.
 - `php artisan triage:check-deployment` échoue tant que la configuration n'est pas sûre.
+- Démo publique en lecture seule, bloquée sur le serveur (requêtes et base de données), sans IA
+  réelle ni e-mail, remise à zéro chaque nuit : [Mode démo](#mode-démo).
 
 L'audit, les corrections et leurs tests : [docs/SECURITE.md](docs/SECURITE.md). Les données
 personnelles : [docs/RGPD.md](docs/RGPD.md).
@@ -164,8 +247,8 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 - **L'application iOS n'a jamais tourné sur un vrai iPhone** : sans Mac ni compte développeur
   Apple, elle est vérifiée sur le simulateur de la CI. Pas de TestFlight, pas de notifications.
 - **Une seule langue** : l'interface n'existe qu'en français.
-- **Pas de démonstration en ligne** : l'application s'essaie en local, avec les commandes
-  ci-dessus.
+- **Pas encore de démonstration en ligne** : le [mode démo](#mode-démo) est prêt, il reste à
+  l'héberger.
 
 ## Documentation
 
