@@ -16,11 +16,7 @@ class DashboardController extends Controller
     {
         // Numbers only in the cache (config/cache.php refuses to rebuild PHP objects).
         // The other figures are one grouped query each and stay live.
-        $delays = Cache::remember('dashboard.delays', self::DELAYS_KEPT_SECONDS, fn (): array => [
-            'take' => $statistics->averageMinutesToTake(),
-            'resolve' => $statistics->averageMinutesToResolve(),
-            'sla' => $statistics->sla(),
-        ]);
+        $delays = Cache::remember('dashboard.delays', self::DELAYS_KEPT_SECONDS, fn (): array => $statistics->delays());
 
         return view('admin.dashboard.index', [
             'ticketsByStatus' => $statistics->ticketsByStatus(),

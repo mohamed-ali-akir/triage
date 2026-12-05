@@ -88,6 +88,7 @@ struct TicketDTO: Decodable {
 struct TicketDetailDTO: Decodable {
     let description: String
     let messages: [MessageDTO]
+    let earlierMessagesCount: Int
     let allowedStatuses: [LabelledValueDTO]
     let canReply: Bool
 
@@ -96,6 +97,7 @@ struct TicketDetailDTO: Decodable {
             summary: summary,
             description: description,
             messages: messages.map(\.message),
+            earlierMessagesCount: earlierMessagesCount,
             allowedStatuses: allowedStatuses.map { TicketStatus(value: $0.value, label: $0.label) },
             canReply: canReply
         )

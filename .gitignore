@@ -33,6 +33,9 @@ Thumbs.db
 /ios/TriageKit/.build
 /ios/TriageKit/.swiftpm
 
-# Claude Code: personal settings
-/.claude/settings.local.json
-/.claude/worktrees
+# Outillage local
+/.claude/
+/CLAUDE.md
+/AGENTS.md
+/.mcp.json
+/.worktreeinclude

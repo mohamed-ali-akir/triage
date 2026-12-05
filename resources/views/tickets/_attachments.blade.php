@@ -23,10 +23,9 @@
             <form method="POST" action="{{ route('tickets.attachments.store', $ticket) }}" enctype="multipart/form-data" class="mt-4 space-y-2 border-t border-slate-200 pt-4">
                 @csrf
 
-                <label for="attachments" class="block text-sm font-medium text-slate-700">Ajouter des fichiers</label>
-                <input id="attachments" type="file" name="attachments[]" multiple required
-                       accept="{{ collect(config('tickets.attachments.extensions'))->map(fn ($extension) => '.'.$extension)->implode(',') }}"
-                       class="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700">
+                <x-form.label for="attachments">Ajouter des fichiers</x-form.label>
+                <x-form.file id="attachments" name="attachments[]" multiple required
+                       accept="{{ collect(config('tickets.attachments.extensions'))->map(fn ($extension) => '.'.$extension)->implode(',') }}" />
 
                 <p class="text-xs text-slate-500">
                     {{ config('tickets.attachments.max_files_per_upload') }} fichiers au plus, {{ (int) (config('tickets.attachments.max_size_kb') / 1024) }} Mo chacun. Types acceptés : {{ $extensions }}.

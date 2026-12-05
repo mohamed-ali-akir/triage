@@ -66,6 +66,12 @@ public final class TicketDetailViewModel {
     /// A status change or a message is under way: only one action at a time, like on Android.
     public var isWorking: Bool { isSending || isChangingStatus }
 
+    /// The send button is active once the draft holds something other than spaces; a draft too
+    /// short or too long is still sent to `send()`, which explains the rule that it breaks.
+    public var canSend: Bool {
+        canReply && !isWorking && !draft.allSatisfy(\.isWhitespace)
+    }
+
     /// Loads the ticket. A ticket already on screen stays there while it is loaded again.
     public func load() async {
         generation += 1
@@ -124,6 +130,7 @@ public final class TicketDetailViewModel {
                     summary: updated,
                     description: shown.description,
                     messages: shown.messages,
+                    earlierMessagesCount: shown.earlierMessagesCount,
                     allowedStatuses: [],
                     canReply: shown.canReply
                 )
@@ -166,6 +173,7 @@ public final class TicketDetailViewModel {
                     summary: shown.summary,
                     description: shown.description,
                     messages: shown.messages + [message],
+                    earlierMessagesCount: shown.earlierMessagesCount,
                     allowedStatuses: shown.allowedStatuses,
                     canReply: shown.canReply
                 )

@@ -1,8 +1,7 @@
 # Triage iOS : l'application du technicien
 
 > Plan d'exécution du projet iOS. Architecture détaillée : `docs/ios/ARCHITECTURE.md`.
-> Pour reprendre : « reprends `ios/SPEC.md` au jalon Jn » (l'état courant est dans
-> `.claude/progress.md`).
+> Pour reprendre : « reprends `ios/SPEC.md` au jalon Jn ».
 
 ## Objectif
 
@@ -47,7 +46,8 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
   CI GitHub macOS (gratuite, le dépôt est public), en signature locale pour le simulateur.
 - **Pas de Swift dans l'environnement de développement** : l'installation de la chaîne Swift a
   été refusée par le garde-fou de sécurité de la session. Le code Swift est vérifié par la CI :
-  job `ios-core` (Linux, image officielle `swift:6.4.3`) et job `ios-app` (macOS, Xcode).
+  job `ios-core` (Linux, image officielle `swift:6.4.3-noble` épinglée par son empreinte
+  `sha256` dans `.github/workflows/ios.yml`) et job `ios-app` (macOS, Xcode).
 - Swift 6 en mode de langage 6 (concurrence stricte), SwiftUI, Observation, iOS 17 minimum,
   URLSession et Codable, Keychain, Swift Testing, XCUITest, swift-format, XcodeGen.
 - Aucune dépendance tierce dans l'application.
@@ -75,8 +75,7 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
   `TriageHTTP`, `TriagePresentation`, `TriageTestSupport`, un premier test par cible),
   `ios/project.yml` et une application vide « Triage », `Makefile` (`make check`), workflow
   `.github/workflows/ios.yml` (`ios-core` sur Linux, `ios-app` sur macOS avec une capture),
-  scripts `ios/scripts/` (simulateur, état de la CI), `CLAUDE.md`, `.claude/` (réglages, hooks,
-  règle Swift, agent relecteur), `.worktreeinclude`, pull request en brouillon.
+  scripts `ios/scripts/` (simulateur, état de la CI), pull request en brouillon.
 - **Critères** : `make check` vert ; `ios-core` et `ios-app` verts ; capture de l'application
   vide en artefact ; Observation et Swift Testing fonctionnent sous Linux ; le hook Stop bloque
   sur un test cassé (démontré).

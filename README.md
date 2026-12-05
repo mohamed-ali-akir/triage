@@ -1,6 +1,6 @@
 # Triage
 
-[![CI](https://github.com/mohamed-ali-akir/Triage-/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/Triage-/actions/workflows/ci.yml)
+[![CI](https://github.com/mohamed-ali-akir/triage/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/triage/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 Helpdesk interne pour une PME : les salariés déclarent leurs incidents informatiques, une IA
@@ -64,7 +64,7 @@ Il faut PHP 8.3 ou plus, Composer 2 et Node.js 20.19 ou plus (22.12 ou plus pour
 L'essai le plus rapide utilise SQLite :
 
 ```bash
-git clone https://github.com/mohamed-ali-akir/Triage-.git triage
+git clone https://github.com/mohamed-ali-akir/triage.git triage
 cd triage
 
 composer install
@@ -95,6 +95,87 @@ L'IA est désactivée par défaut : la démonstration contient déjà des sugges
 `.env`, la file d'attente et la mise en production sont dans
 [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
+## Mode démo
+
+`DEMO_MODE=true` transforme le site en démo publique, sans inscription : la page de connexion
+propose un bouton par profil (salarié, technicien, administrateur) qui ouvre un compte fictif.
+Le mode est désactivé par défaut et ne change rien quand il l'est.
+
+| Garantie | Comment |
+|---|---|
+| Lecture seule, vérifiée sur le serveur | Toute requête d'écriture (POST, PUT, PATCH, DELETE) est refusée, sur le site comme sur l'API ; pendant les autres, la base refuse tout `INSERT`, `UPDATE` et `DELETE` hors sessions, cache et file d'attente. Les formulaires restent visibles : l'envoi affiche « Démo en lecture seule ». |
+| Aucun appel à une IA payante | La classification est simulée et déterministe (mots-clés du ticket), quelle que soit la valeur de `AI_PROVIDER` ; aucune clé n'est lue. |
+| Aucun envoi | Les e-mails sont jetés (`MAIL_MAILER` forcé à `array`), le mot de passe oublié est refusé. |
+| Données fictives | Les 8 comptes `@triage.test` et les 15 tickets de démonstration, avec des mots de passe aléatoires que personne ne connaît. |
+| Remise à zéro | `php artisan triage:demo-reset` recrée toute la base ; le planificateur la lance chaque nuit (`DEMO_RESET_AT`, 4 h par défaut). |
+| Limites de débit | Entrée en démo : 10 par minute et par adresse IP ; connexion : 10 essais par minute et par IP, en plus des limites habituelles. Derrière un proxy, voir `TRUSTED_PROXIES` plus bas. |
+
+**La base de la démo est effacée chaque nuit** : n'activez jamais ce mode sur une base qui
+contient de vraies données. La commande de remise à zéro a deux verrous indépendants : elle
+refuse de tourner sans `DEMO_MODE=true`, et sur toute base qui n'est pas celle nommée par
+`DEMO_DATABASE`. Elle refuse aussi une base qui contient des comptes sans porter le repère écrit
+par les données de démonstration (table `demo_marker`) : une base de production n'est jamais
+effacée, même avec ces deux variables recopiées par erreur.
+
+**Ce qui s'écrit quand même, volontairement** : la connexion, la déconnexion et l'entrée en démo
+passent le verrou de lecture seule, et c'est voulu : ouvrir ou fermer une session doit écrire.
+Elles écrivent la session (table `sessions`), les compteurs des limites de débit (cache), le
+journal de sécurité (fichier `storage/logs/audit-*.log`) et, à la déconnexion, le
+`remember_token` du compte fictif, que Laravel renouvelle quand il existe. Rien qui se voie dans
+la démo, rien qui survive à la remise à zéro.
+
+### Lancer la démo en local
+
+Après l'installation ci-dessus (SQLite), dans `.env` :
+
+```dotenv
+DEMO_MODE=true
+DEMO_DATABASE=   # le nom de la base, affiché par la commande de remise à zéro si elle refuse
+```
+
+puis :
+
+```bash
+php artisan config:clear
+php artisan migrate:fresh --seed  # la première fois : données fictives et repère de la démo
+php artisan triage:demo-reset   # base recréée, données fictives
+php artisan serve               # http://localhost:8000, boutons « Essayer la démo »
+php artisan schedule:work       # facultatif : la remise à zéro de la nuit
+```
+
+Pour revenir au développement normal : `DEMO_MODE=false`, puis `php artisan migrate:fresh --seed`
+(les comptes retrouvent le mot de passe `password`).
+
+### Héberger la démo
+
+Il faut un hébergement PHP 8.3 avec Composer (alwaysdata, un VPS…), une base **réservée à la
+démo** (MySQL, MariaDB ou SQLite), HTTPS et une tâche cron. Variables d'environnement :
+
+| Variable | Valeur |
+|---|---|
+| `APP_ENV`, `APP_DEBUG` | `production`, `false` |
+| `APP_KEY` | générée par `php artisan key:generate --show`, gardée secrète |
+| `APP_URL` | l'adresse HTTPS de la démo |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `DB_*` | la base réservée à la démo, avec un compte qui n'est pas `root` |
+| `DEMO_MODE` | `true` |
+| `DEMO_DATABASE` | le nom de la base de la démo, la même valeur que `DB_DATABASE` |
+| `AI_ENABLED`, `ANTHROPIC_API_KEY` | `false`, vide : la démo n'en a pas besoin |
+| `TRUSTED_PROXIES` | **obligatoire derrière un proxy** : l'adresse (ou la plage) du proxy de l'hébergeur |
+
+**`TRUSTED_PROXIES` derrière le proxy de l'hébergeur.** La plupart des hébergeurs placent un
+proxy (ou un répartiteur de charge) devant l'application : sans `TRUSTED_PROXIES`, Laravel voit
+l'adresse de ce proxy pour tous les visiteurs. Toutes les limites par adresse IP (entrée en démo,
+connexion, API) deviennent alors **une seule limite partagée par tout le monde** : un seul
+visiteur trop pressé bloque l'entrée de tous les autres. Renseignez l'adresse ou la plage donnée
+par l'hébergeur, jamais `*` si l'application est aussi joignable sans passer par le proxy (un
+visiteur pourrait alors choisir son adresse avec l'en-tête `X-Forwarded-For`).
+
+Puis, une fois : `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`,
+`php artisan triage:demo-reset` (accepté sur la base encore vide), `php artisan config:cache`, et
+`php artisan triage:check-deployment`, qui vérifie aussi que rien ne part de la démo. La tâche
+cron lance `php artisan schedule:run` chaque minute : elle fait la remise à zéro de la nuit.
+
 ## Télécharger l'APK
 
 L'APK de l'application Android est joint à chaque [release](https://github.com/mohamed-ali-akir/triage/releases)
@@ -116,14 +197,14 @@ composer lint        # style du code (Pint)
 composer quality     # les trois à la suite
 ```
 
-Plus de 600 cas de test couvrent les droits d'accès, la machine à états, le tri par IA (avec un
+702 cas de test (697 réussis, 5 ignorés) couvrent les droits d'accès, la machine à états, le tri par IA (avec un
 fournisseur simulé), l'injection de prompt, l'anonymisation, la purge RGPD, l'API mobile et les
 protections de sécurité. La CI les exécute à chaque pull request sur SQLite (PHP 8.3 et 8.4) et
 sur MySQL, avec PHPStan, Pint, `composer audit` et `npm audit`, que le workflow `audit.yml`
 relance aussi chaque matin. Côté Android, elle teste le client de l'API et les écrans sur la JVM,
 compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), démarre
 cette version publiée sur un émulateur, puis joue le parcours complet du technicien sur un autre.
-Côté iOS, le cœur Swift est testé sous Linux (domaine, cas d'utilisation, client de l'API décodé
+Côté iOS, les 114 tests du cœur Swift tournent sous Linux (domaine, cas d'utilisation, client de l'API décodé
 sur les réponses réelles de `contracts/api-v1/`, ViewModels) ; macOS compile l'application, teste
 le trousseau et le réseau sur simulateur, vérifie que la version Release n'accepte que HTTPS, puis
 joue le parcours du technicien contre un vrai serveur Triage
@@ -158,6 +239,8 @@ Le détail : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), le
   des chiffres.
 - Journal de sécurité (connexions, échecs, comptes modifiés) conservé 180 jours.
 - `php artisan triage:check-deployment` échoue tant que la configuration n'est pas sûre.
+- Démo publique en lecture seule, bloquée sur le serveur (requêtes et base de données), sans IA
+  réelle ni e-mail, remise à zéro chaque nuit : [Mode démo](#mode-démo).
 
 L'audit, les corrections et leurs tests : [docs/SECURITE.md](docs/SECURITE.md). Les données
 personnelles : [docs/RGPD.md](docs/RGPD.md).
@@ -176,8 +259,8 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 - **L'application iOS n'a jamais tourné sur un vrai iPhone** : sans Mac ni compte développeur
   Apple, elle est vérifiée sur le simulateur de la CI. Pas de TestFlight, pas de notifications.
 - **Une seule langue** : l'interface n'existe qu'en français.
-- **Pas de démonstration en ligne** : l'application s'essaie en local, avec les commandes
-  ci-dessus.
+- **Pas encore de démonstration en ligne** : le [mode démo](#mode-démo) est prêt, il reste à
+  l'héberger.
 
 ## Documentation
 
