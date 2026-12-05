@@ -237,8 +237,11 @@ le HTTP » de `ci.yml`.
 
 - Journal de sécurité séparé, 180 jours (`config/logging.php:69-73`) : connexions, échecs
   (adresse essayée, jamais le mot de passe), réinitialisations, comptes modifiés, exports, et
-  désormais codes de double authentification refusés et blocages (`app/Support/Audit.php`,
-  `AppServiceProvider.php:98-101`).
+  désormais codes de double authentification refusés et blocages (`app/Support/Audit.php`).
+  Connexions, déconnexions, échecs et réinitialisations : `AppServiceProvider.php:98-101`
+  (`writeAuditJournal`). Codes refusés sur le site : `FortifyServiceProvider.php:45-53`
+  (`countTwoFactorFailures`, ligne 48) ; sur l'API : `Api/V1/AuthController.php:91` ;
+  blocage `two-factor.locked` : `app/Services/Auth/TwoFactorAttempts.php:35`.
 - Journal des appels à l'IA en chiffres seulement (`app/Services/Ai/AiClient.php:13`).
 
 **Constats**
