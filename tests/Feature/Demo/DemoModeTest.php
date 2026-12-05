@@ -16,6 +16,9 @@ use App\Services\Ai\TicketClassifier;
 use App\Services\Demo\DemoMode;
 use App\Services\Demo\ReadOnlyGuard;
 use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +61,18 @@ function recordWrites(): ArrayObject
     return $writes;
 }
 
+/**
+ * The nightly reset, as declared in routes/console.php.
+ */
+function demoResetTask(): Event
+{
+    // The console routes are loaded by the console kernel, with the scheduled tasks.
+    app(Kernel::class)->bootstrap();
+
+    return collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event): bool => str_contains((string) $event->command, 'triage:demo-reset'));
+}
+
 beforeEach(function () {
     Http::preventStrayRequests();
 });
@@ -90,10 +105,10 @@ describe('when the demo mode is off (default)', function () {
             ->and(app(ReadOnlyGuard::class)->isActive())->toBeFalse();
     });
 
-    it('schedules no reset and refuses to erase the database', function () {
+    it('never runs the reset and refuses to erase the database', function () {
         $user = User::factory()->create();
 
-        $this->artisan('schedule:list')->doesntExpectOutputToContain('triage:demo-reset')->assertSuccessful();
+        expect(demoResetTask()->filtersPass(app()))->toBeFalse();
 
         $this->artisan('triage:demo-reset')
             ->expectsOutputToContain('DEMO_MODE')
@@ -383,10 +398,15 @@ describe('the AI of the demo', function () {
 
 describe('the nightly reset', function () {
     it('is scheduled every night in demo mode', function () {
+        $this->artisan('schedule:list')->expectsOutputToContain('triage:demo-reset')->assertSuccessful();
+
+        // Declared whatever the mode: whether it runs is decided when it is due.
+        expect(demoResetTask()->filtersPass(app()))->toBeFalse();
+
         enableDemo();
 
-        // The console routes are read when the first command runs, with the configuration of the demo.
-        $this->artisan('schedule:list')->expectsOutputToContain('triage:demo-reset')->assertSuccessful();
+        expect(demoResetTask()->filtersPass(app()))->toBeTrue()
+            ->and(demoResetTask()->expression)->toBe('0 4 * * *');
     });
 
     it('passes the deployment check of a demo', function () {
