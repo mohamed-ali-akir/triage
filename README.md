@@ -176,6 +176,9 @@ Puis, une fois : `composer install --no-dev --optimize-autoloader`, `npm ci && n
 `php artisan triage:check-deployment`, qui vérifie aussi que rien ne part de la démo. La tâche
 cron lance `php artisan schedule:run` chaque minute : elle fait la remise à zéro de la nuit.
 
+Le pas à pas sur alwaysdata, avec le déploiement automatique (inactif tant que son secret
+n'existe pas) : [docs/DEPLOIEMENT_DEMO.md](docs/DEPLOIEMENT_DEMO.md).
+
 ## Télécharger l'APK
 
 L'APK de l'application Android est joint à chaque [release](https://github.com/mohamed-ali-akir/triage/releases)
