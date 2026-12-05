@@ -6,6 +6,18 @@ Toutes les évolutions notables du projet sont notées ici. Le format suit
 
 ## [Non publié]
 
+### Ajouté
+
+- **Hébergement de la démo** : guide pas à pas sur alwaysdata
+  ([docs/DEPLOIEMENT_DEMO.md](docs/DEPLOIEMENT_DEMO.md)), modèle de `.env` et script
+  d'installation sur le serveur (`deploy/`), workflow `deploy-demo.yml` qui publie la démo après
+  chaque CI verte sur `main`, inactif tant que son secret et ses variables n'existent pas.
+
+### Corrigé
+
+- **CI iOS** : le parcours sur simulateur attend que le serveur Laravel réponde (60 s au plus)
+  au lieu d'une pause fixe de 3 s, trop courte sur un runner chargé.
+
 ## [1.0.0] - 2026-12-05
 
 Première version publiée : application web, API REST, applications Android et iOS.
