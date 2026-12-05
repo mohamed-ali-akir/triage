@@ -3,6 +3,7 @@
 use App\Exceptions\TicketWorkflowException;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnforceDemoReadOnly;
+use App\Http\Middleware\EnforceTwoFactorLockout;
 use App\Http\Middleware\EnsureAccountIsSecured;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
             EnsureAccountIsSecured::class,
+            // The two-factor challenge refuses every code while the account is locked.
+            EnforceTwoFactorLockout::class,
             // Public demo only (DEMO_MODE): nothing can be written. Does nothing otherwise.
             EnforceDemoReadOnly::class,
         ]);

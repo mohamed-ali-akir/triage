@@ -7,12 +7,17 @@ use App\Actions\Fortify\UpdateUserPassword;
 use App\Http\Responses\PasswordResetLinkRequested;
 use App\Models\User;
 use App\Services\Auth\CredentialChecker;
+use App\Services\Auth\TwoFactorAttempts;
+use App\Support\Audit;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -30,6 +35,21 @@ class FortifyServiceProvider extends ServiceProvider
         $this->authenticateActiveUsersOnly();
         $this->registerViews();
         $this->configureRateLimiting();
+        $this->countTwoFactorFailures();
+    }
+
+    /**
+     * A wrong code on the challenge page is written to the security journal and counted
+     * with those of the mobile API (see TwoFactorAttempts and EnforceTwoFactorLockout).
+     */
+    private function countTwoFactorFailures(): void
+    {
+        Event::listen(function (TwoFactorAuthenticationFailed $event): void {
+            Audit::record('login.two-factor-failed', ['account' => $event->user->getAuthIdentifier()]);
+            app(TwoFactorAttempts::class)->failed($event->user, 'web');
+        });
+
+        Event::listen(fn (ValidTwoFactorAuthenticationCodeProvided $event) => app(TwoFactorAttempts::class)->passed($event->user));
     }
 
     /**

@@ -130,6 +130,7 @@ des e-mails. L'audit de sécurité, les corrections et les limites connues sont 
 | `LIMIT_TICKETS_PER_HOUR` | Tickets qu'un compte peut créer par heure | `20` |
 | `LIMIT_MESSAGES_PER_MINUTE` | Messages qu'un compte peut envoyer par minute, sur le site comme par l'API mobile | `10` |
 | `LIMIT_API_REQUESTS_PER_MINUTE` | Appels de l'API mobile par minute et par compte | `120` |
+| `LIMIT_TWO_FACTOR_FAILURES_PER_DAY` | Codes de double authentification refusés par compte (site et API ensemble) avant un blocage de 24 heures au plus | `10` |
 | `OLLAMA_ALLOW_INSECURE` | Accepte Ollama en HTTP sur une autre machine | `false` |
 
 Un compte créé par un administrateur reçoit un mot de passe provisoire : il doit le remplacer à
