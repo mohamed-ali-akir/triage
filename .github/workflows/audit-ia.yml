@@ -97,6 +97,9 @@ jobs:
       - name: Revue de sécurité par Claude
         id: review
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          # The tokens of the runner are not passed on to the subprocesses the agent starts.
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The token of this job (contents: read, pull-requests: write): no GitHub App token,
@@ -160,15 +163,16 @@ jobs:
               avec docs/OWASP.md (protections touchées, constats corrigés, document à mettre à
               jour) et ce qui a été vérifié. Ne recopie pas le tableau des constats : le workflow
               le construit. Tu ne publies rien toi-même.
-          # --permission-mode default: what the allow list does not cover is denied, instead of
-          # being judged by the automatic mode. No shell, no edit, no web, no sub-agent, no /proc
-          # (the OAuth and GitHub tokens are in the environment of the process; "//" is the
-          # absolute form of a path in a permission rule, the single "/" form is kept as well).
+          # --permission-mode dontAsk: what the allow list does not cover is denied, instead of
+          # being judged by the automatic mode (the action would pick "auto" otherwise). No shell,
+          # no edit, no web, no sub-agent, no /proc nor /sys (the OAuth and GitHub tokens are in
+          # the environment of the process). In a permission rule an absolute path starts with TWO
+          # slashes: "Read(//proc/**)"; the single-slash form would mean "from the project root".
           claude_args: >-
             --max-turns 30
-            --permission-mode default
+            --permission-mode dontAsk
             --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Read(/proc/**),Read(//proc/**)"
+            --disallowedTools "Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Read(//proc/**),Read(//sys/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["findings","summary_markdown"],"properties":{"summary_markdown":{"type":"string"},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["category","severity","location","title","fix","reference"],"properties":{"category":{"type":"string"},"severity":{"type":"string","enum":["critique","élevée","moyenne","faible"]},"location":{"type":"string"},"title":{"type":"string"},"fix":{"type":"string"},"reference":{"type":"string"}}}}}}'
 
       # Fail-closed: no report, a report that is not JSON or does not follow the schema fails the
@@ -212,6 +216,13 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # A report that contains something that looks like a token is never published (the
+          # text is not printed, so that the log does not repeat it).
+          if printf '%s' "$RESULT" | grep -qE 'sk-ant-|ghp_|ghs_|gho_|github_pat_'; then
+            echo "::error title=Audit IA::Le rapport contient ce qui ressemble à un jeton : commentaire non publié."
+            exit 1
+          fi
+
           jq -n -f /dev/stdin > "$RUNNER_TEMP/comment.json" <<'JQ'
           def safe: gsub("@"; "@​");
           def cell: tostring | gsub("[\r\n]+"; " ") | gsub("`"; "'") | gsub("\\|"; "\\|") | safe;

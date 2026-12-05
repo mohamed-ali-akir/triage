@@ -370,9 +370,9 @@ référence à ce document ; `summary_markdown`).
 **Ce qu'il ne peut pas faire** :
 
 - aucun shell, même pas `git diff` ou `gh` (`Bash` interdit), aucune écriture (`Edit`, `Write`),
-  ni web, ni sous-agent ; `--permission-mode default` refuse tout ce qui n'est pas autorisé ;
-- lire `/proc` (`Read(/proc/**)` interdit) : le jeton OAuth et le jeton GitHub restent dans
-  l'environnement du processus, que `/proc/<pid>/environ` exposerait. Les liens symboliques du
+  ni web, ni sous-agent ; `--permission-mode dontAsk` refuse tout ce qui n'est pas autorisé (sans lui, l'action passe en mode auto) ;
+- lire `/proc` ni `/sys` (`Read(//proc/**)` et `Read(//sys/**)` interdits ; dans une règle, un chemin absolu s'écrit avec deux barres) : le jeton OAuth et le jeton GitHub restent dans
+  l'environnement du processus, que `/proc/<pid>/environ` exposerait, et `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` les retire des sous-processus. Les liens symboliques du
   dépôt sont supprimés avant la revue, pour qu'aucun fichier n'y mène par un détour ;
 - être piloté par la PR : `CLAUDE.md`, `AGENTS.md`, `.mcp.json` et les dossiers `.claude/`
   apportés par la PR, à toute profondeur, sont retirés de l'espace de travail avant la revue
@@ -386,7 +386,7 @@ référence à ce document ; `summary_markdown`).
 catégories connues, longueurs bornées) ; un rapport vide ou invalide fait échouer le job
 (fail-closed). Le commentaire est construit par `jq` à partir de l'environnement (le texte du
 rapport n'est jamais interprété par le shell ; `@` neutralisé, `|` et sauts de ligne échappés),
-puis publié ou mis à jour par `gh api` : un seul commentaire par PR, repéré par le marqueur
+puis publié ou mis à jour par `gh api` (le job échoue, sans afficher le texte, si le rapport contient `sk-ant-`, `ghp_`, `ghs_`, `gho_` ou `github_pat_`) : un seul commentaire par PR, repéré par le marqueur
 `<!-- audit-ia -->`. Un constat critique fait échouer le job. Plafonds : 30 tours, 20 minutes.
 
 **Limites** : la revue est un filet de plus, pas une preuve ; une injection réussie pourrait
@@ -403,3 +403,4 @@ obligatoires. Chaque PR consomme du quota de l'abonnement du propriétaire.
 | 29 novembre 2026 | — | Relecture : 13 protections complétées ([SECURITE.md](SECURITE.md)) |
 | 5 décembre 2026 | `60402d3` | Audit OWASP Top 10 (2025) et Top 10 LLM : 19 constats, A07-1 (élevée) corrigé avec son test ; revue IA de chaque PR (`audit-ia.yml`) |
 | 5 décembre 2026 | — | Revue IA durcie : agent limité à `Read`, `Grep`, `Glob` (diff préparé par le workflow, `/proc` interdit), configuration d'agent de la PR retirée, rapport vide ou invalide en échec ; référence A09 corrigée |
+| 5 décembre 2026 | — | Revue IA : `--permission-mode dontAsk`, règles `Read(//proc/**)` et `Read(//sys/**)`, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, refus de publier un rapport qui ressemble à un jeton |
