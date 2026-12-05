@@ -16,6 +16,8 @@ summary() {
 }
 
 deadline=$(( $(date +%s) + 3600 ))
+errors="$(mktemp)"
+trap 'rm -f "$errors"' EXIT
 
 while true; do
     if [ "$(date +%s)" -ge "$deadline" ]; then
@@ -24,10 +26,10 @@ while true; do
     fi
 
     # A passing error of the GitHub API is not a failure of the CI: look again.
-    if ! result="$(summary 2>/tmp/ci-status-error)"; then
+    if ! result="$(summary 2>"$errors")"; then
         # Authentication or unknown repository: waiting will not fix it.
-        if grep -qE 'HTTP (401|403|404)' /tmp/ci-status-error; then
-            cat /tmp/ci-status-error >&2
+        if grep -qE 'HTTP (401|403|404)' "$errors"; then
+            cat "$errors" >&2
             exit 4
         fi
         [ "${1:-}" = "--wait" ] || { echo "GitHub API unreachable." >&2; exit 4; }
