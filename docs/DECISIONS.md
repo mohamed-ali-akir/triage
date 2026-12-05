@@ -735,3 +735,11 @@ Compose 1.13 exige le plugin Android 9.1 et `compileSdk` 37.1 ; les coroutines 1
 exigent Kotlin 2.2. Les quatre pull requests de Dependabot échouaient donc chacune seule : la
 mise à niveau est faite d'un bloc (Gradle 9.9, plugin Android 9.5, Kotlin 2.5). Le plugin Android 9
 compile lui-même le Kotlin. `targetSdk` reste à 35 : le relever change le comportement d'Android.
+
+### D105 — Les délais du tableau de bord calculés ensemble
+
+`DashboardStatistics::delays()` rend le délai moyen de prise en charge, celui de résolution et le
+résumé des objectifs. Les tickets résolus sont lus une seule fois pour le délai de résolution et
+le respect des objectifs, au lieu de deux parcours complets ; le contrôleur garde le tout en cache
+cinq minutes comme avant. Un ticket résolu sans priorité compte dans la moyenne, pas dans les
+objectifs.
