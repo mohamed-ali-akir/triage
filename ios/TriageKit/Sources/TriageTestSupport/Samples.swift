@@ -56,12 +56,14 @@ public enum Samples {
     public static func detail(
         id: Int = 7,
         allowedStatuses: [TicketStatus] = [waitingUser, resolved],
-        canReply: Bool = true
+        canReply: Bool = true,
+        earlierMessagesCount: Int = 0
     ) -> TicketDetail {
         TicketDetail(
             summary: ticket(id: id),
             description: "Le client VPN affiche « Échec de l'authentification ».",
             messages: [message(), message(id: 16, body: "Certificat expiré.", isInternal: true)],
+            earlierMessagesCount: earlierMessagesCount,
             allowedStatuses: allowedStatuses,
             canReply: canReply
         )

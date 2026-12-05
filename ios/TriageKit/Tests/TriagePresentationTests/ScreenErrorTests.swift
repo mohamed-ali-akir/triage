@@ -10,8 +10,8 @@ struct ScreenErrorTests {
         "Each error of the domain has its case on screen, with the message of the server",
         arguments: [
             (TriageError.offline, ScreenError.offline),
-            (.rateLimited(retryAfterSeconds: 30), .rateLimited),
-            (.rateLimited(retryAfterSeconds: nil), .rateLimited),
+            (.rateLimited(retryAfterSeconds: 30), .rateLimited(retryAfterSeconds: 30)),
+            (.rateLimited(retryAfterSeconds: nil), .rateLimited(retryAfterSeconds: nil)),
             (.forbidden(message: "Le ticket est clos."), .forbidden(message: "Le ticket est clos.")),
             (.notFound, .notFound),
             (

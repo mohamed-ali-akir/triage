@@ -750,3 +750,11 @@ réservée : elle est recréée chaque nuit (`triage:demo-reset`). Sans `DEMO_MO
 aussi porter le nom donné exprès dans `DEMO_DATABASE`, et être soit vide (aucun utilisateur), soit
 marquée par `DemoSeeder` (une ligne dans `demo_marker`, écrite seulement en mode démo). Une base de
 production n'a jamais ce repère : même avec les deux variables mal recopiées, rien n'est effacé.
+
+### D107 — Les délais du tableau de bord calculés ensemble
+
+`DashboardStatistics::delays()` rend le délai moyen de prise en charge, celui de résolution et le
+résumé des objectifs. Les tickets résolus sont lus une seule fois pour le délai de résolution et
+le respect des objectifs, au lieu de deux parcours complets ; le contrôleur garde le tout en cache
+cinq minutes comme avant. Un ticket résolu sans priorité compte dans la moyenne, pas dans les
+objectifs.

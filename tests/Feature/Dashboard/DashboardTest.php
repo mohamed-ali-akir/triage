@@ -10,6 +10,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Dashboard\DashboardStatistics;
 use App\Support\Duration;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
@@ -90,15 +91,19 @@ test('average delays are measured from the creation of the ticket', function () 
     // A ticket still waiting does not enter the averages.
     Ticket::factory()->pendingValidation()->create();
 
-    expect($this->statistics->averageMinutesToTake())->toBe(60.0)
-        ->and($this->statistics->averageMinutesToResolve())->toBe(180.0);
+    $delays = $this->statistics->delays();
+
+    expect($delays['take'])->toBe(60.0)
+        ->and($delays['resolve'])->toBe(180.0);
 });
 
 test('averages are unknown when no ticket was taken yet', function () {
     Ticket::factory()->pendingValidation()->create();
 
-    expect($this->statistics->averageMinutesToTake())->toBeNull()
-        ->and($this->statistics->averageMinutesToResolve())->toBeNull();
+    $delays = $this->statistics->delays();
+
+    expect($delays['take'])->toBeNull()
+        ->and($delays['resolve'])->toBeNull();
 });
 
 test('the target delays are summarised', function () {
@@ -113,12 +118,29 @@ test('the target delays are summarised', function () {
     Ticket::factory()->assignedTo($this->technician, TicketStatus::Closed)
         ->create(['priority' => TicketPriority::High, 'created_at' => $created, 'resolved_at' => $created->copy()->addHours(20)]);
 
-    expect($this->statistics->sla())->toBe([
+    expect($this->statistics->delays()['sla'])->toBe([
         'open' => 2,
         'late' => 1,
         'resolved_on_time' => 1,
         'resolved_total' => 2,
     ]);
+});
+
+test('the resolved tickets are read once for the resolution delay and the target delays', function () {
+    $created = now()->subDay();
+    Ticket::factory()->count(2)->assignedTo($this->technician, TicketStatus::Resolved)
+        ->create(['priority' => TicketPriority::High, 'created_at' => $created, 'resolved_at' => $created->copy()->addHours(2)]);
+    // Resolved without a priority: it counts in the average, not in the target delays.
+    Ticket::factory()->assignedTo($this->technician, TicketStatus::Resolved)
+        ->create(['priority' => null, 'created_at' => $created, 'resolved_at' => $created->copy()->addHours(5)]);
+
+    DB::enableQueryLog();
+    $delays = $this->statistics->delays();
+    $resolvedQueries = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/.resolved_at. is not null/', $query['query']) === 1);
+
+    expect($resolvedQueries)->toHaveCount(1)
+        ->and($delays['resolve'])->toBe(180.0)
+        ->and($delays['sla']['resolved_total'])->toBe(2);
 });
 
 test('suggestions are counted by decision', function () {

@@ -59,6 +59,14 @@ struct TicketDetailScreen: View {
             }
 
             Section("Discussion") {
+                if detail.earlierMessagesCount > 0 {
+                    Label(
+                        "Messages plus anciens, à lire sur le site : \(detail.earlierMessagesCount.formatted())",
+                        systemImage: "clock.arrow.circlepath"
+                    )
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ticket.earlierMessages")
+                }
                 if detail.messages.isEmpty {
                     Text("Aucun message pour le moment.")
                         .foregroundStyle(.secondary)
@@ -101,7 +109,7 @@ struct TicketDetailScreen: View {
                     }
                 }
             }
-            .disabled(model.isWorking || model.draft.isEmpty)
+            .disabled(!model.canSend)
             .accessibilityIdentifier("ticket.send")
         }
     }

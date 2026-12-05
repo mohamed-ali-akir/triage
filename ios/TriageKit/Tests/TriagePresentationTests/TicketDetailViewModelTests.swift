@@ -239,7 +239,10 @@ struct TicketDetailViewModelTests {
     @Test("The new status is shown even if the reload fails, with no transition from the old one")
     func statusKeptWhenReloadFails() async {
         let context = TicketContext()
-        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        await context.gateway.willReturnTicket(
+            .success(Samples.detail(earlierMessagesCount: 47)),
+            .failure(.offline)
+        )
         let resolved = TicketSummary(
             id: 7,
             title: Samples.ticket().title,
@@ -261,13 +264,17 @@ struct TicketDetailViewModelTests {
 
         #expect(model.detail?.summary.status == Samples.resolved)
         #expect(model.detail?.allowedStatuses.isEmpty == true)
+        #expect(model.detail?.earlierMessagesCount == 47)
         #expect(model.actionError == .offline)
     }
 
     @Test("A sent message is in the thread even if the reload fails: it is not sent twice")
     func messageKeptWhenReloadFails() async {
         let context = TicketContext()
-        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        await context.gateway.willReturnTicket(
+            .success(Samples.detail(earlierMessagesCount: 47)),
+            .failure(.offline)
+        )
         await context.gateway.willReturnMessage(.success(Samples.message(id: 99, body: "Nouveau message")))
         let model = context.detailModel()
         await model.load()
@@ -277,7 +284,45 @@ struct TicketDetailViewModelTests {
 
         #expect(model.detail?.messages.last?.id == 99)
         #expect(model.detail?.messages.count == 3)
+        #expect(model.detail?.earlierMessagesCount == 47)
         #expect(model.draft.isEmpty)
+    }
+
+    @Test(
+        "A draft made only of spaces or line breaks cannot be sent",
+        arguments: [
+            "",
+            "   ",
+            "\n\t ",
+        ]
+    )
+    func blankDraftCannotBeSent(draft: String) async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail())
+
+        model.draft = draft
+
+        #expect(!model.canSend)
+    }
+
+    @Test("A draft with text can be sent; a too short one is explained by the error on sending")
+    func draftWithTextCanBeSent() async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail())
+
+        model.draft = " a "
+
+        #expect(model.canSend)
+    }
+
+    @Test("Nothing can be sent on a ticket closed to messages")
+    func cannotSendWithoutReply() async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail(canReply: false))
+
+        model.draft = "Je regarde."
+
+        #expect(!model.canSend)
     }
 
     @Test("What is typed while the message is being sent is kept")

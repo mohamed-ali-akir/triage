@@ -8,8 +8,10 @@ extension ScreenError {
         switch self {
         case .offline:
             Text("Serveur injoignable. Vérifiez votre connexion, puis réessayez.")
+        case .rateLimited(let retryAfterSeconds?) where retryAfterSeconds > 0:
+            Text("Trop de tentatives. Patientez \(Self.delay(retryAfterSeconds)) avant de réessayer.")
         case .rateLimited:
-            Text("Trop de tentatives. Patientez une minute avant de réessayer.")
+            Text("Trop de tentatives. Patientez un moment avant de réessayer.")
         case .forbidden(let message):
             message.isEmpty ? Text("Action non autorisée.") : Text(verbatim: message)
         case .notFound:
@@ -26,6 +28,11 @@ extension ScreenError {
         case .unexpected:
             Text("Réponse inattendue du serveur.")
         }
+    }
+
+    /// The delay asked by the server, in words: "45 secondes", "1 minute, 30 secondes".
+    private static func delay(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
     }
 }
 

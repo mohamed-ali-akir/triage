@@ -120,7 +120,10 @@ public struct Message: Identifiable, Hashable, Sendable {
 public struct TicketDetail: Identifiable, Hashable, Sendable {
     public let summary: TicketSummary
     public let description: String
+    /// The latest messages of the thread, from the oldest to the newest.
     public let messages: [Message]
+    /// The older messages the server left out of `messages` (they are read on the website).
+    public let earlierMessagesCount: Int
     public let allowedStatuses: [TicketStatus]
     public let canReply: Bool
 
@@ -130,12 +133,14 @@ public struct TicketDetail: Identifiable, Hashable, Sendable {
         summary: TicketSummary,
         description: String,
         messages: [Message],
+        earlierMessagesCount: Int,
         allowedStatuses: [TicketStatus],
         canReply: Bool
     ) {
         self.summary = summary
         self.description = description
         self.messages = messages
+        self.earlierMessagesCount = earlierMessagesCount
         self.allowedStatuses = allowedStatuses
         self.canReply = canReply
     }

@@ -198,6 +198,7 @@ struct ContractTests {
         #expect(detail.summary.title == "Impossible de se connecter au VPN depuis mon domicile")
         #expect(detail.description.hasPrefix("Depuis lundi"))
         #expect(detail.messages.map(\.id) == [1, 2, 3])
+        #expect(detail.earlierMessagesCount == 0)
         #expect(detail.messages.map(\.isInternal) == [false, false, true])
         #expect(detail.messages.first?.author == Person(id: 3, name: "Karim Benali"))
         #expect(detail.messages.first?.createdAt == Date(timeIntervalSince1970: 1_795_240_920))
@@ -205,6 +206,25 @@ struct ContractTests {
         #expect(detail.canReply)
         let lastRequest = await http.lastRequest
         #expect(lastRequest?.url.absoluteString == "https://support.example.com/api/v1/tickets/1")
+    }
+
+    @Test("A long thread says how many older messages the server left out")
+    func ticketWithEarlierMessages() async throws {
+        let recorded = try Contract.response("ticket-show")
+        var file = try #require(try JSONSerialization.jsonObject(with: recorded.body) as? [String: Any])
+        var data = try #require(file["data"] as? [String: Any])
+        data["earlier_messages_count"] = 47
+        file["data"] = data
+        let body = try JSONSerialization.data(withJSONObject: file)
+        let api = TriageAPIClient(
+            baseURL: baseURL,
+            http: FakeHTTPClient([HTTPResponse(status: 200, headers: recorded.headers, body: body)])
+        )
+
+        let detail = try await api.ticket(id: 1, token: token)
+
+        #expect(detail.earlierMessagesCount == 47)
+        #expect(detail.messages.map(\.id) == [1, 2, 3])
     }
 
     @Test("Changing the status sends its code and returns the updated ticket")
