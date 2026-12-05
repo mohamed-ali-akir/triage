@@ -145,7 +145,10 @@
     "Triage est verrouillé.": {
       "extractionState": "manual"
     },
-    "Trop de tentatives. Patientez une minute avant de réessayer.": {
+    "Trop de tentatives. Patientez %@ avant de réessayer.": {
+      "extractionState": "manual"
+    },
+    "Trop de tentatives. Patientez un moment avant de réessayer.": {
       "extractionState": "manual"
     },
     "Verrouiller avec Face ID": {

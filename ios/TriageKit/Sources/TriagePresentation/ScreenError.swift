@@ -7,7 +7,8 @@ import TriageDomain
 /// `onSessionExpired` closure, and the application goes back to the login screen.
 public enum ScreenError: Equatable, Sendable {
     case offline
-    case rateLimited
+    /// Too many requests; the delay asked by the server (`Retry-After`), when it gave one.
+    case rateLimited(retryAfterSeconds: Int?)
     case forbidden(message: String)
     case notFound
     case invalid(message: String, fieldErrors: [String: [String]])
@@ -26,8 +27,8 @@ public enum ScreenError: Equatable, Sendable {
         switch triageError {
         case .offline:
             self = .offline
-        case .rateLimited:
-            self = .rateLimited
+        case .rateLimited(let retryAfterSeconds):
+            self = .rateLimited(retryAfterSeconds: retryAfterSeconds)
         case .forbidden(let message):
             self = .forbidden(message: message)
         case .notFound:
