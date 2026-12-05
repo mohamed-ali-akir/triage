@@ -239,7 +239,10 @@ struct TicketDetailViewModelTests {
     @Test("The new status is shown even if the reload fails, with no transition from the old one")
     func statusKeptWhenReloadFails() async {
         let context = TicketContext()
-        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        await context.gateway.willReturnTicket(
+            .success(Samples.detail(earlierMessagesCount: 47)),
+            .failure(.offline)
+        )
         let resolved = TicketSummary(
             id: 7,
             title: Samples.ticket().title,
@@ -261,13 +264,17 @@ struct TicketDetailViewModelTests {
 
         #expect(model.detail?.summary.status == Samples.resolved)
         #expect(model.detail?.allowedStatuses.isEmpty == true)
+        #expect(model.detail?.earlierMessagesCount == 47)
         #expect(model.actionError == .offline)
     }
 
     @Test("A sent message is in the thread even if the reload fails: it is not sent twice")
     func messageKeptWhenReloadFails() async {
         let context = TicketContext()
-        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        await context.gateway.willReturnTicket(
+            .success(Samples.detail(earlierMessagesCount: 47)),
+            .failure(.offline)
+        )
         await context.gateway.willReturnMessage(.success(Samples.message(id: 99, body: "Nouveau message")))
         let model = context.detailModel()
         await model.load()
@@ -277,6 +284,7 @@ struct TicketDetailViewModelTests {
 
         #expect(model.detail?.messages.last?.id == 99)
         #expect(model.detail?.messages.count == 3)
+        #expect(model.detail?.earlierMessagesCount == 47)
         #expect(model.draft.isEmpty)
     }
 

@@ -97,6 +97,9 @@
     "Mes tickets": {
       "extractionState": "manual"
     },
+    "Messages plus anciens, à lire sur le site : %@": {
+      "extractionState": "manual"
+    },
     "Mot de passe": {
       "extractionState": "manual"
     },

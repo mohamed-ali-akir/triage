@@ -130,6 +130,7 @@ public final class TicketDetailViewModel {
                     summary: updated,
                     description: shown.description,
                     messages: shown.messages,
+                    earlierMessagesCount: shown.earlierMessagesCount,
                     allowedStatuses: [],
                     canReply: shown.canReply
                 )
@@ -172,6 +173,7 @@ public final class TicketDetailViewModel {
                     summary: shown.summary,
                     description: shown.description,
                     messages: shown.messages + [message],
+                    earlierMessagesCount: shown.earlierMessagesCount,
                     allowedStatuses: shown.allowedStatuses,
                     canReply: shown.canReply
                 )
