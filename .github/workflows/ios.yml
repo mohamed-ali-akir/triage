@@ -218,8 +218,9 @@ jobs:
           # Several PHP processes: a single one is held by a connection the app keeps open, and
           # every other request waits (the login took 24 s). They need --no-reload.
           PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --no-reload --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
-          sleep 3
-          curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
+          # Waits for the server instead of a fixed pause: on 05/12, twice, it was not listening yet
+          # 3 s after its start (curl refused, exit code 7) and the journey never ran.
+          ios/scripts/wait-for-server.sh http://127.0.0.1:8000/up 60 serve.log $!
           if grep -q "Only creating a single server" serve.log; then cat serve.log; exit 1; fi
           # The server goes before Xcode and the simulator when the processor is busy.
           pids="$(pgrep -f 'artisan serve|-S 127.0.0.1:8000' | tr '\n' ' ')"
