@@ -48,7 +48,7 @@ en profondeur).
 | `composer audit`, `npm audit` | `ci.yml` à chaque PR, `audit.yml` chaque matin | Failles connues des dépendances verrouillées |
 | Dependabot | `.github/dependabot.yml` | Mises à jour Composer, npm, Gradle et actions GitHub |
 | `triage:check-deployment` | commande Artisan, avant la mise en production | Débogage, HTTPS, cookie, compte de base, comptes de démo, 2FA du support, envoi d'e-mails |
-| Revue de sécurité par IA | `audit-ia.yml`, chaque PR | Le diff relu selon OWASP Top 10 et Top 10 LLM, croisé avec ce document |
+| Revue de sécurité par IA | `audit-ia.yml`, chaque PR | Le diff relu selon OWASP Top 10 et Top 10 LLM, croisé avec ce document (voir [Revue IA des pull requests](#revue-ia-des-pull-requests-audit-iayml)) |
 | Non outillé (pistes) | — | Gitleaks (secrets), Semgrep (motifs dangereux), OWASP ZAP (balayage dynamique) |
 
 ---
@@ -349,6 +349,52 @@ deux essais au plus, 20 tickets par heure et par compte, articles tronqués à 4
 
 ---
 
+## Revue IA des pull requests (`audit-ia.yml`)
+
+Le workflow [`audit-ia.yml`](../.github/workflows/audit-ia.yml) fait relire chaque pull request
+par Claude selon la grille de ce document. L'agent lit du contenu non fiable (le code proposé
+peut contenir une injection de prompt) : il est donc conçu pour ne rien pouvoir faire d'autre
+que lire, et son rapport est vérifié avant d'être publié.
+
+**Quand il tourne** : `pull_request` seulement (jamais `pull_request_target`), ni sur un
+brouillon ni sur une PR venue d'un fork. Sans le secret `CLAUDE_CODE_OAUTH_TOKEN`, un premier job
+sans action tierce le saute avec un message et le dépôt reste vert. Authentification par le jeton
+OAuth d'un abonnement, jamais par une clé d'API.
+
+**Ce que l'agent peut faire** : lire des fichiers du dépôt (`Read`, `Grep`, `Glob`), dont
+`.audit-ia/pr.diff`, `.audit-ia/pr.stat` et `.audit-ia/pr.log`, préparés avant lui par une étape
+shell (`git diff` et `git log` entre la base et la tête de la PR) ; rendre un rapport JSON
+conforme à un schéma strict (`findings` classés par catégorie, gravité, fichier:ligne, correctif,
+référence à ce document ; `summary_markdown`).
+
+**Ce qu'il ne peut pas faire** :
+
+- aucun shell, même pas `git diff` ou `gh` (`Bash` interdit), aucune écriture (`Edit`, `Write`),
+  ni web, ni sous-agent ; `--permission-mode default` refuse tout ce qui n'est pas autorisé ;
+- lire `/proc` (`Read(/proc/**)` interdit) : le jeton OAuth et le jeton GitHub restent dans
+  l'environnement du processus, que `/proc/<pid>/environ` exposerait. Les liens symboliques du
+  dépôt sont supprimés avant la revue, pour qu'aucun fichier n'y mène par un détour ;
+- être piloté par la PR : `CLAUDE.md`, `AGENTS.md`, `.mcp.json` et les dossiers `.claude/`
+  apportés par la PR, à toute profondeur, sont retirés de l'espace de travail avant la revue
+  (ils restent dans le diff, où ils sont relus) ; le prompt déclare tout le contenu de la PR non
+  fiable, et aucun texte choisi par son auteur (titre, description, nom de branche) n'est placé
+  dans le prompt ni dans un bloc `run:` ;
+- publier ou pousser : le dépôt est extrait sans identifiants (`persist-credentials: false`), le
+  job n'a que `contents: read` et `pull-requests: write`, et c'est une étape shell qui publie.
+
+**Publication et échec** : une étape shell vérifie le rapport (JSON, clés exactes, gravités et
+catégories connues, longueurs bornées) ; un rapport vide ou invalide fait échouer le job
+(fail-closed). Le commentaire est construit par `jq` à partir de l'environnement (le texte du
+rapport n'est jamais interprété par le shell ; `@` neutralisé, `|` et sauts de ligne échappés),
+puis publié ou mis à jour par `gh api` : un seul commentaire par PR, repéré par le marqueur
+`<!-- audit-ia -->`. Un constat critique fait échouer le job. Plafonds : 30 tours, 20 minutes.
+
+**Limites** : la revue est un filet de plus, pas une preuve ; une injection réussie pourrait
+au pire fausser le rapport (constat omis), d'où la relecture humaine et les tests, qui restent
+obligatoires. Chaque PR consomme du quota de l'abonnement du propriétaire.
+
+---
+
 ## Historique
 
 | Date | Commit | Événement |
@@ -356,3 +402,4 @@ deux essais au plus, 20 tickets par heure et par compte, articles tronqués à 4
 | 23 novembre 2026 | — | Premier audit de sécurité : 16 points ([SECURITE.md](SECURITE.md)) |
 | 29 novembre 2026 | — | Relecture : 13 protections complétées ([SECURITE.md](SECURITE.md)) |
 | 5 décembre 2026 | `60402d3` | Audit OWASP Top 10 (2025) et Top 10 LLM : 19 constats, A07-1 (élevée) corrigé avec son test ; revue IA de chaque PR (`audit-ia.yml`) |
+| 5 décembre 2026 | — | Revue IA durcie : agent limité à `Read`, `Grep`, `Glob` (diff préparé par le workflow, `/proc` interdit), configuration d'agent de la PR retirée, rapport vide ou invalide en échec ; référence A09 corrigée |
