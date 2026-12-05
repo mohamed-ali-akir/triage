@@ -280,6 +280,43 @@ struct TicketDetailViewModelTests {
         #expect(model.draft.isEmpty)
     }
 
+    @Test(
+        "A draft made only of spaces or line breaks cannot be sent",
+        arguments: [
+            "",
+            "   ",
+            "\n\t ",
+        ]
+    )
+    func blankDraftCannotBeSent(draft: String) async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail())
+
+        model.draft = draft
+
+        #expect(!model.canSend)
+    }
+
+    @Test("A draft with text can be sent; a too short one is explained by the error on sending")
+    func draftWithTextCanBeSent() async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail())
+
+        model.draft = " a "
+
+        #expect(model.canSend)
+    }
+
+    @Test("Nothing can be sent on a ticket closed to messages")
+    func cannotSendWithoutReply() async {
+        let context = TicketContext()
+        let model = await loadedModel(context, Samples.detail(canReply: false))
+
+        model.draft = "Je regarde."
+
+        #expect(!model.canSend)
+    }
+
     @Test("What is typed while the message is being sent is kept")
     func draftTypedDuringSend() async {
         let context = TicketContext()

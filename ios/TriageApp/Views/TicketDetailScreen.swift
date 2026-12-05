@@ -101,7 +101,7 @@ struct TicketDetailScreen: View {
                     }
                 }
             }
-            .disabled(model.isWorking || model.draft.isEmpty)
+            .disabled(!model.canSend)
             .accessibilityIdentifier("ticket.send")
         }
     }
