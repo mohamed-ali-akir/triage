@@ -176,6 +176,18 @@ Puis, une fois : `composer install --no-dev --optimize-autoloader`, `npm ci && n
 `php artisan triage:check-deployment`, qui vérifie aussi que rien ne part de la démo. La tâche
 cron lance `php artisan schedule:run` chaque minute : elle fait la remise à zéro de la nuit.
 
+## Télécharger l'APK
+
+L'APK de l'application Android est joint à chaque [release](https://github.com/mohamed-ali-akir/triage/releases)
+(fichier `triage-android-debug.apk`), compilé par la CI au moment du tag `v*`.
+
+> **Cet APK est destiné au test, pas à la production.** Il est signé avec la clé de débogage
+> d'Android, accepte le HTTP simple et attend le serveur Laravel à l'adresse
+> `http://10.0.2.2:8000/api/v1/`, celle d'un émulateur Android vers l'ordinateur qui l'héberge.
+> Sur un vrai téléphone, compilez l'application avec votre adresse (voir
+> [mobile/README.md](mobile/README.md)). La version publiée refuse de se compiler sans HTTPS ni
+> empreinte de certificat.
+
 ## Tests et qualité
 
 ```bash
@@ -252,6 +264,7 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 
 ## Documentation
 
+- [Journal des versions](CHANGELOG.md)
 - [Fonctionnalités et avancement](docs/FONCTIONNALITES.md)
 - [Installation, configuration et exploitation](docs/INSTALLATION.md)
 - [Tri par IA : réglages, garanties, évaluation](docs/IA.md)
