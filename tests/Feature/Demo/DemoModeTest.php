@@ -191,6 +191,8 @@ describe('nothing can be written from the demo', function () {
         $counts = ['tickets' => Ticket::count(), 'messages' => TicketMessage::count(), 'users' => User::count(), 'categories' => Category::count()];
         $writes = recordWrites();
         $tested = 0;
+        // Every route is tried, and every route that was not refused is listed at the end.
+        $notRefused = [];
 
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $methods = array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']);
@@ -224,12 +226,16 @@ describe('nothing can be written from the demo', function () {
                 $refused = in_array($response->getStatusCode(), [401, 403], true)
                     || ($response->isRedirect() && session('error') === DemoReadOnlyException::MESSAGE);
 
-                expect($refused)->toBeTrue("{$method} /{$route->uri()} n'a pas été refusée (statut {$response->getStatusCode()}).");
+                if (! $refused) {
+                    $notRefused[] = "{$method} /{$route->uri()} (statut {$response->getStatusCode()})";
+                }
+
                 $tested++;
             }
         }
 
-        expect($tested)->toBeGreaterThan(25)
+        expect($notRefused)->toBe([], 'Routes d\'écriture non refusées : '.implode(', ', $notRefused).'.')
+            ->and($tested)->toBeGreaterThan(25)
             ->and($writes->getArrayCopy())->toBe([])
             ->and(['tickets' => Ticket::count(), 'messages' => TicketMessage::count(), 'users' => User::count(), 'categories' => Category::count()])->toBe($counts)
             ->and($user->fresh()->role->value)->toBe($user->role->value);
