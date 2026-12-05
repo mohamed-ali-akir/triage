@@ -228,8 +228,8 @@ Le détail : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), le
 ## Sécurité
 
 - Rôles (utilisateur, technicien, administrateur) appliqués par des Policies et couverts par les tests.
-- Double authentification par code (TOTP), imposable au support ; mot de passe provisoire à
-  remplacer à la première connexion.
+- Double authentification par code (TOTP), imposable au support, bloquée une journée après
+  10 codes refusés ; mot de passe provisoire à remplacer à la première connexion.
 - Limites de débit : connexion, création de tickets, messages, API mobile, formulaires de mot
   de passe.
 - Jeton mobile limité aux tickets assignés au technicien, valable 7 jours, révoqué au changement
@@ -241,6 +241,7 @@ Le détail : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), le
 - `php artisan triage:check-deployment` échoue tant que la configuration n'est pas sûre.
 - Démo publique en lecture seule, bloquée sur le serveur (requêtes et base de données), sans IA
   réelle ni e-mail, remise à zéro chaque nuit : [Mode démo](#mode-démo).
+- Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR.
 
 L'audit, les corrections et leurs tests : [docs/SECURITE.md](docs/SECURITE.md). Les données
 personnelles : [docs/RGPD.md](docs/RGPD.md).
@@ -274,6 +275,7 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 - [Journal des décisions techniques](docs/DECISIONS.md)
 - [Protection des données personnelles (RGPD)](docs/RGPD.md)
 - [Sécurité : audit, corrections et limites](docs/SECURITE.md)
+- [Audit OWASP Top 10 (2025) et Top 10 LLM](docs/OWASP.md)
 - [Feuille de route : Triage face aux helpdesks du marché](docs/FEUILLE_DE_ROUTE.md)
 - [API REST de l'application mobile](docs/API.md)
 - [Application Android du technicien](mobile/README.md)
