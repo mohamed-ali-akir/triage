@@ -14,7 +14,7 @@ de qualité.
 ## Installation pas à pas
 
 ```bash
-git clone https://github.com/mohamed-ali-akir/Triage-.git triage
+git clone https://github.com/mohamed-ali-akir/triage.git triage
 cd triage
 
 # 1. Dépendances PHP et JavaScript

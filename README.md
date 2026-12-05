@@ -1,6 +1,6 @@
 # Triage
 
-[![CI](https://github.com/mohamed-ali-akir/Triage-/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/Triage-/actions/workflows/ci.yml)
+[![CI](https://github.com/mohamed-ali-akir/triage/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/triage/actions/workflows/ci.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 Helpdesk interne pour une PME : les salariés déclarent leurs incidents informatiques, une IA
@@ -64,7 +64,7 @@ Il faut PHP 8.3 ou plus, Composer 2 et Node.js 20.19 ou plus (22.12 ou plus pour
 L'essai le plus rapide utilise SQLite :
 
 ```bash
-git clone https://github.com/mohamed-ali-akir/Triage-.git triage
+git clone https://github.com/mohamed-ali-akir/triage.git triage
 cd triage
 
 composer install
@@ -185,14 +185,14 @@ composer lint        # style du code (Pint)
 composer quality     # les trois à la suite
 ```
 
-Plus de 600 cas de test couvrent les droits d'accès, la machine à états, le tri par IA (avec un
+702 cas de test (697 réussis, 5 ignorés) couvrent les droits d'accès, la machine à états, le tri par IA (avec un
 fournisseur simulé), l'injection de prompt, l'anonymisation, la purge RGPD, l'API mobile et les
 protections de sécurité. La CI les exécute à chaque pull request sur SQLite (PHP 8.3 et 8.4) et
 sur MySQL, avec PHPStan, Pint, `composer audit` et `npm audit`, que le workflow `audit.yml`
 relance aussi chaque matin. Côté Android, elle teste le client de l'API et les écrans sur la JVM,
 compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), démarre
 cette version publiée sur un émulateur, puis joue le parcours complet du technicien sur un autre.
-Côté iOS, le cœur Swift est testé sous Linux (domaine, cas d'utilisation, client de l'API décodé
+Côté iOS, les 114 tests du cœur Swift tournent sous Linux (domaine, cas d'utilisation, client de l'API décodé
 sur les réponses réelles de `contracts/api-v1/`, ViewModels) ; macOS compile l'application, teste
 le trousseau et le réseau sur simulateur, vérifie que la version Release n'accepte que HTTPS, puis
 joue le parcours du technicien contre un vrai serveur Triage
