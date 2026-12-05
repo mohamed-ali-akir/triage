@@ -6,6 +6,7 @@ use App\Exceptions\DemoReadOnlyException;
 use App\Livewire\TicketThread;
 use App\Models\AiLog;
 use App\Models\Category;
+use App\Models\KbArticle;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
@@ -60,6 +61,19 @@ function recordWrites(): ArrayObject
     });
 
     return $writes;
+}
+
+/**
+ * A ticket the user may open, chosen like the application decides it (TicketPolicy::view).
+ * The order is explicit: without it, MySQL and SQLite may not return the same row.
+ */
+function ticketVisibleTo(User $user): Ticket
+{
+    $ticket = Ticket::query()->orderBy('id')->get()->first(fn (Ticket $ticket): bool => $user->can('view', $ticket));
+
+    expect($ticket)->not->toBeNull("Aucun ticket visible par {$user->email} dans les données de démo.");
+
+    return $ticket;
 }
 
 /**
@@ -251,7 +265,8 @@ describe('nothing can be written from the demo', function () {
     it('refuses every write route of the website and of the API', function (string $profile) use ($allowed) {
         Notification::fake();
         $user = User::query()->where('email', config("demo.accounts.{$profile}"))->sole();
-        $ticket = Ticket::query()->firstOrFail();
+        // A ticket the profile may see: the refusal must come from the demo lock, not from the policy.
+        $ticket = ticketVisibleTo($user);
         $counts = ['tickets' => Ticket::count(), 'messages' => TicketMessage::count(), 'users' => User::count(), 'categories' => Category::count()];
         $writes = recordWrites();
         $tested = 0;
@@ -270,6 +285,10 @@ describe('nothing can be written from the demo', function () {
                 'ticket' => (string) $ticket->id,
                 'profile' => 'technicien',
                 'notification' => (string) ($user->notifications()->value('id') ?? '00000000-0000-0000-0000-000000000000'),
+                // MySQL does not roll the identifiers back with the test transaction: never assume « 1 ».
+                'user' => (string) $user->id,
+                'category' => (string) Category::query()->orderBy('id')->value('id'),
+                'kb_article' => (string) KbArticle::query()->orderBy('id')->value('id'),
                 default => '1',
             }, $route->uri());
 
@@ -344,17 +363,19 @@ describe('nothing can be written from the demo', function () {
     it('shows every page of every profile without writing anything', function (string $profile, array $pages) {
         $writes = recordWrites();
         $this->post(route('demo.start', $profile));
-        $ticket = Ticket::query()->firstOrFail();
+        $user = Auth::user();
+        // Real identifiers, read from the seeded data: on MySQL they do not start at 1.
+        $ids = ['{ticket}' => (string) ticketVisibleTo($user)->id, '{user}' => (string) $user->id];
 
         foreach ($pages as $page) {
-            $this->get(str_replace('{ticket}', (string) $ticket->id, $page))->assertOk();
+            $this->get(strtr($page, $ids))->assertOk();
         }
 
         expect($writes->getArrayCopy())->toBe([]);
     })->with([
         ['utilisateur', ['/tickets', '/tickets/create', '/kb', '/notifications', '/profile']],
         ['technicien', ['/queue', '/tickets', '/tickets/{ticket}', '/kb', '/notifications', '/profile']],
-        ['administrateur', ['/tickets/{ticket}', '/admin/dashboard', '/admin/users', '/admin/users/1/edit', '/admin/categories', '/admin/kb-articles', '/admin/ai-logs']],
+        ['administrateur', ['/tickets/{ticket}', '/admin/dashboard', '/admin/users', '/admin/users/{user}/edit', '/admin/categories', '/admin/kb-articles', '/admin/ai-logs']],
     ]);
 });
 
