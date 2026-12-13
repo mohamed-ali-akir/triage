@@ -33,7 +33,7 @@ test('the deployment check passes on a safe configuration', function () {
 
     config([
         'app.debug' => false,
-        'app.url' => 'https://support.exemple.fr',
+        'app.url' => 'https://support.exemple.test',
         'session.secure' => true,
         'database.connections.'.config('database.default').'.username' => 'triage',
         'security.require_two_factor_for_staff' => true,
@@ -50,7 +50,7 @@ test('the deployment check refuses a configuration that never sends any e-mail',
 
     config([
         'app.debug' => false,
-        'app.url' => 'https://support.exemple.fr',
+        'app.url' => 'https://support.exemple.test',
         'session.secure' => true,
         'database.connections.'.config('database.default').'.username' => 'triage',
         'security.require_two_factor_for_staff' => true,
@@ -105,7 +105,9 @@ test('Ollama on another machine is refused over plain HTTP', function (string $b
 })->with([
     'same machine' => ['http://localhost:11434', false, false],
     'same machine by address' => ['http://127.0.0.1:11434', false, false],
-    'other machine over HTTPS' => ['https://ia.exemple.fr', false, false],
+    'same machine, written in capitals' => ['HTTP://LOCALHOST:11434', false, false],
+    'other machine over HTTPS' => ['https://ia.exemple.test', false, false],
+    'other machine over HTTPS, written in capitals' => ['HTTPS://ia.exemple.test', false, false],
     'other machine over HTTP' => ['http://192.168.1.50:11434', false, true],
     'other machine over HTTP, accepted on purpose' => ['http://192.168.1.50:11434', true, false],
 ]);

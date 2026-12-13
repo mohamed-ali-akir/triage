@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ? $title.' — ' : '' }}{{ config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite('resources/css/app.css')
 </head>
 <body class="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 antialiased">
     <div class="w-full max-w-md">
@@ -17,6 +17,10 @@
         </div>
 
         <x-card>
+            @if (config('demo.enabled'))
+                <x-flash />
+            @endif
+
             {{ $slot }}
         </x-card>
     </div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\KbArticleController;
 use App\Http\Controllers\Admin\TicketExportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AiSuggestionController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KbController;
 use App\Http\Controllers\NotificationController;
@@ -20,6 +21,12 @@ use App\Http\Controllers\TicketTriageController;
 use Illuminate\Support\Facades\Route;
 
 // Authentication routes (login, logout, password reset) are registered by Fortify.
+
+// Public demo (config/demo.php): one button per profile on the login page. A 404 when the demo is off.
+Route::post('/demo/{profile}', [DemoController::class, 'start'])
+    ->middleware(['guest', 'throttle:demo-entry'])
+    ->where('profile', '[a-z]+')
+    ->name('demo.start');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');

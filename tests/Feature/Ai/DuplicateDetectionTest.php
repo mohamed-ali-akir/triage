@@ -107,6 +107,16 @@ test('the AI confirms which candidates are real duplicates', function () {
         ->and(AiLog::query()->sole()->purpose)->toBe('duplicates');
 });
 
+test('an answer wrapped in a Markdown code block is read like the other AI answers', function () {
+    config(['ai.enabled' => true]);
+    $ticket = newPrinterTicket();
+    $this->ai->willReturn("```json\n{\"duplicate_ids\":[{$this->printer->id}]}\n```");
+
+    DetectDuplicates::dispatchSync($ticket);
+
+    expect($ticket->duplicateOf()->sole()->pivot->detected_by)->toBe('ai');
+});
+
 test('when the AI finds no real duplicate, nothing is reported', function () {
     config(['ai.enabled' => true]);
     $ticket = newPrinterTicket();
@@ -134,7 +144,7 @@ test('every ticket sent to the AI is masked', function () {
     config(['ai.enabled' => true]);
     User::factory()->create(['name' => 'Sophie Lambert']);
 
-    $this->printer->update(['description' => 'Sophie Lambert (sophie@exemple.fr) signale un bourrage papier sur l\'imprimante du 2e étage.']);
+    $this->printer->update(['description' => 'Sophie Lambert (sophie@exemple.test) signale un bourrage papier sur l\'imprimante du 2e étage.']);
     $ticket = newPrinterTicket();
 
     DetectDuplicates::dispatchSync($ticket);
@@ -144,7 +154,7 @@ test('every ticket sent to the AI is masked', function () {
     expect($sent)->toContain('<candidat id="'.$this->printer->id.'">')
         ->toContain('[NOM_1]')
         ->not->toContain('Sophie')
-        ->not->toContain('sophie@exemple.fr');
+        ->not->toContain('sophie@exemple.test');
 });
 
 test('degraded mode: an AI failure falls back to the keyword candidates', function (Closure $script) {

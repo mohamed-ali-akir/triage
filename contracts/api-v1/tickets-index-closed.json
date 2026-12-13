@@ -1,0 +1,71 @@
+{
+    "status": 200,
+    "headers": {},
+    "body": {
+        "data": [
+            {
+                "id": 4,
+                "title": "Imprimante du 2e étage hors service",
+                "status": {
+                    "value": "closed",
+                    "label": "Clos"
+                },
+                "priority": {
+                    "value": "normal",
+                    "label": "Normale"
+                },
+                "category": {
+                    "id": 3,
+                    "name": "Matériel"
+                },
+                "requester": {
+                    "id": 4,
+                    "name": "Marc Dubois"
+                },
+                "assignee": {
+                    "id": 1,
+                    "name": "Thomas Bernard"
+                },
+                "is_late": false,
+                "resolve_deadline": "2026-11-19T09:05:00+01:00",
+                "created_at": "2026-11-18T09:05:00+01:00",
+                "updated_at": "2026-11-19T09:00:00+01:00"
+            }
+        ],
+        "links": {
+            "first": "http://localhost/api/v1/tickets?status=closed&page=1",
+            "last": "http://localhost/api/v1/tickets?status=closed&page=1",
+            "prev": null,
+            "next": null
+        },
+        "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Précédent",
+                    "page": null,
+                    "active": false
+                },
+                {
+                    "url": "http://localhost/api/v1/tickets?status=closed&page=1",
+                    "label": "1",
+                    "page": 1,
+                    "active": true
+                },
+                {
+                    "url": null,
+                    "label": "Suivant &raquo;",
+                    "page": null,
+                    "active": false
+                }
+            ],
+            "path": "http://localhost/api/v1/tickets",
+            "per_page": 20,
+            "to": 1,
+            "total": 1
+        }
+    }
+}

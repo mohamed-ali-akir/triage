@@ -65,52 +65,51 @@ class DashboardStatistics
     }
 
     /**
-     * Average time, in minutes, between the creation of a ticket and the moment it was taken.
+     * The figures that read every ticket: average minutes to take and to resolve a ticket,
+     * counted from its creation, and the summary of the target delays.
+     *
+     * The resolved tickets are read once for the resolution delay and the target delays.
+     *
+     * @return array{take: float|null, resolve: float|null, sla: array{open: int, late: int, resolved_on_time: int, resolved_total: int}}
      */
-    public function averageMinutesToTake(): ?float
+    public function delays(): array
     {
-        return $this->averageMinutes('taken_at');
-    }
-
-    /**
-     * Average time, in minutes, between the creation of a ticket and its resolution.
-     */
-    public function averageMinutesToResolve(): ?float
-    {
-        return $this->averageMinutes('resolved_at');
-    }
-
-    /**
-     * @return array{open: int, late: int, resolved_on_time: int, resolved_total: int}
-     */
-    public function sla(): array
-    {
-        $figures = ['open' => 0, 'late' => 0, 'resolved_on_time' => 0, 'resolved_total' => 0];
+        $sla = ['open' => 0, 'late' => 0, 'resolved_on_time' => 0, 'resolved_total' => 0];
 
         Ticket::query()
             ->whereNotIn('status', [TicketStatus::Resolved, TicketStatus::Closed])
             ->select(['id', 'status', 'priority', 'created_at', 'taken_at'])
             ->lazyById(self::BLOCK)
-            ->each(function (Ticket $ticket) use (&$figures): void {
-                $figures['open']++;
-                $figures['late'] += $ticket->isLate() ? 1 : 0;
+            ->each(function (Ticket $ticket) use (&$sla): void {
+                $sla['open']++;
+                $sla['late'] += $ticket->isLate() ? 1 : 0;
             });
+
+        $resolved = 0;
+        $minutesToResolve = 0.0;
 
         Ticket::query()
             ->whereNotNull('resolved_at')
-            ->whereNotNull('priority')
             ->select(['id', 'priority', 'created_at', 'resolved_at'])
             ->lazyById(self::BLOCK)
-            ->each(function (Ticket $ticket) use (&$figures): void {
+            ->each(function (Ticket $ticket) use (&$sla, &$resolved, &$minutesToResolve): void {
+                $resolved++;
+                $minutesToResolve += $ticket->created_at->diffInMinutes($ticket->resolved_at);
+
+                // Null without a priority: such a ticket has no target delay.
                 $onTime = $ticket->wasResolvedOnTime();
 
                 if ($onTime !== null) {
-                    $figures['resolved_total']++;
-                    $figures['resolved_on_time'] += $onTime ? 1 : 0;
+                    $sla['resolved_total']++;
+                    $sla['resolved_on_time'] += $onTime ? 1 : 0;
                 }
             });
 
-        return $figures;
+        return [
+            'take' => $this->averageMinutesToTake(),
+            'resolve' => $resolved === 0 ? null : $minutesToResolve / $resolved,
+            'sla' => $sla,
+        ];
     }
 
     /**
@@ -215,18 +214,18 @@ class DashboardStatistics
             ->all();
     }
 
-    private function averageMinutes(string $column): ?float
+    private function averageMinutesToTake(): ?float
     {
         $count = 0;
         $minutes = 0.0;
 
         Ticket::query()
-            ->whereNotNull($column)
-            ->select(['id', 'created_at', $column])
+            ->whereNotNull('taken_at')
+            ->select(['id', 'created_at', 'taken_at'])
             ->lazyById(self::BLOCK)
-            ->each(function (Ticket $ticket) use ($column, &$count, &$minutes): void {
+            ->each(function (Ticket $ticket) use (&$count, &$minutes): void {
                 $count++;
-                $minutes += $ticket->created_at->diffInMinutes($ticket->getAttribute($column));
+                $minutes += $ticket->created_at->diffInMinutes($ticket->taken_at);
             });
 
         return $count === 0 ? null : $minutes / $count;

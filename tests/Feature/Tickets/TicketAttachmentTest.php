@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Tickets\StoreTicketAttachments;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
@@ -140,6 +141,46 @@ test('the name sent by the browser cannot escape the folder nor carry control ch
 
     expect($attachment->original_name)->toBe('passwd.png')
         ->and($attachment->path)->not->toContain('..');
+});
+
+test('a file the disk refuses leaves no record and no other file behind', function () {
+    $ticket = openTicket();
+
+    // store() answers false, without an exception, when the disk cannot write the file.
+    $path = tempnam(sys_get_temp_dir(), 'triage-upload-');
+    file_put_contents($path, 'contenu');
+    $refused = new class($path, 'refuse.txt', 'text/plain', null, true) extends UploadedFile
+    {
+        public function store($path = '', $options = [])
+        {
+            return false;
+        }
+    };
+
+    expect(fn () => app(StoreTicketAttachments::class)->handle($ticket, $this->requester, [
+        UploadedFile::fake()->image('capture.png'),
+        $refused,
+    ]))->toThrow(RuntimeException::class);
+
+    expect($ticket->attachments()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles("tickets/{$ticket->id}"))->toBe([]);
+});
+
+test('a ticket whose files cannot be stored is not created at all', function () {
+    // The disk refuses the files once the ticket row is written: the whole creation is rolled back.
+    $this->app->instance(StoreTicketAttachments::class, new class extends StoreTicketAttachments
+    {
+        public function handle(Ticket $ticket, User $uploader, array $files): void
+        {
+            throw new RuntimeException('disk full');
+        }
+    });
+
+    $this->actingAs($this->requester)
+        ->post('/tickets', ticketPayload([UploadedFile::fake()->image('capture.png')]))
+        ->assertServerError();
+
+    expect(Ticket::count())->toBe(0);
 });
 
 test('the requester and the technician add files to an open ticket', function () {

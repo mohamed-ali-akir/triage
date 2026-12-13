@@ -149,6 +149,15 @@ private fun TicketContent(
 
         item { Text(stringResource(R.string.ticket_discussion), style = MaterialTheme.typography.titleSmall) }
 
+        if (ticket.earlierMessagesCount > 0) {
+            item {
+                Text(
+                    stringResource(R.string.ticket_earlier_messages, ticket.earlierMessagesCount),
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+        }
+
         if (ticket.messages.isEmpty()) {
             item { Text(stringResource(R.string.ticket_no_message), color = MaterialTheme.colorScheme.secondary) }
         }

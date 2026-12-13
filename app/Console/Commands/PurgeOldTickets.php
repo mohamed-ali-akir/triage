@@ -40,7 +40,8 @@ class PurgeOldTickets extends Command
 
         // Read by blocks: after a long stop of the scheduler, thousands of tickets
         // can be waiting, and they must not all sit in memory at once.
-        foreach ($tickets->lazyById(200) as $ticket) {
+        // The attachments of the block are read with it, not once per ticket.
+        foreach ($tickets->with('attachments')->lazyById(200) as $ticket) {
             $anonymizer->anonymizeTicket($ticket);
             $erased++;
         }

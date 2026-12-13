@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Models\User;
 use App\Services\Auth\CredentialChecker;
+use App\Services\Auth\TwoFactorAttempts;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class AuthController extends Controller
     /**
      * Exchange credentials for an access token.
      */
-    public function login(LoginRequest $request, CredentialChecker $credentials, TwoFactorAuthenticationProvider $twoFactor): JsonResponse
+    public function login(LoginRequest $request, CredentialChecker $credentials, TwoFactorAuthenticationProvider $twoFactor, TwoFactorAttempts $attempts): JsonResponse
     {
         $email = $request->string('email')->toString();
         $user = $credentials->check($email, $request->string('password')->toString());
@@ -37,7 +38,7 @@ class AuthController extends Controller
         // The second factor comes before any other answer: without it, nothing is
         // said about the account, not even that the mobile application is not for it.
         if ($user->hasEnabledTwoFactorAuthentication()) {
-            $this->checkTwoFactorCode($user, $request->string('code')->toString(), $twoFactor);
+            $this->checkTwoFactorCode($user, $request->string('code')->toString(), $twoFactor, $attempts);
         }
 
         if (! $user->isTechnician()) {
@@ -75,17 +76,25 @@ class AuthController extends Controller
         return response()->json(status: 204);
     }
 
-    private function checkTwoFactorCode(User $user, string $code, TwoFactorAuthenticationProvider $twoFactor): void
+    private function checkTwoFactorCode(User $user, string $code, TwoFactorAuthenticationProvider $twoFactor, TwoFactorAttempts $attempts): void
     {
         if ($code === '') {
             throw ValidationException::withMessages(['code' => 'Le code de double authentification est requis.']);
         }
 
+        // Same count as the website: no code is checked, not even a right one, while it is locked.
+        if ($attempts->blocked($user)) {
+            throw ValidationException::withMessages(['code' => TwoFactorAttempts::MESSAGE]);
+        }
+
         if (! $twoFactor->verify(decrypt($user->two_factor_secret), $code)) {
             Audit::record('api.login.two-factor-failed', ['account' => $user->id]);
+            $attempts->failed($user, 'api');
 
             throw ValidationException::withMessages(['code' => 'Le code de double authentification est invalide.']);
         }
+
+        $attempts->passed($user);
     }
 
     /**

@@ -7,13 +7,13 @@ use Laravel\Sanctum\Sanctum;
 use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function () {
-    $this->technician = User::factory()->technician()->create(['email' => 'tech@exemple.fr']);
+    $this->technician = User::factory()->technician()->create(['email' => 'tech@exemple.test']);
 });
 
 function apiLogin(array $overrides = [])
 {
     return test()->postJson('/api/v1/login', array_merge([
-        'email' => 'tech@exemple.fr',
+        'email' => 'tech@exemple.test',
         'password' => 'password',
         'device_name' => 'Pixel de test',
     ], $overrides));
@@ -38,7 +38,7 @@ test('the token gives access to the API', function () {
 
     $this->withToken($token)->getJson('/api/v1/me')
         ->assertOk()
-        ->assertJsonPath('user.email', 'tech@exemple.fr');
+        ->assertJsonPath('user.email', 'tech@exemple.test');
 });
 
 test('the password is never returned', function () {
@@ -56,7 +56,7 @@ test('wrong credentials are refused with the same message', function (array $ove
     expect(PersonalAccessToken::count())->toBe(0);
 })->with([
     'wrong password' => [['password' => 'mauvais']],
-    'unknown address' => [['email' => 'inconnu@exemple.fr']],
+    'unknown address' => [['email' => 'inconnu@exemple.test']],
 ]);
 
 test('a deactivated account cannot log in', function () {
@@ -67,10 +67,10 @@ test('a deactivated account cannot log in', function () {
 
 test('the mobile application is reserved to technicians', function (string $state) {
     $user = $state === 'user'
-        ? User::factory()->create(['email' => 'autre@exemple.fr'])
-        : User::factory()->{$state}()->create(['email' => 'autre@exemple.fr']);
+        ? User::factory()->create(['email' => 'autre@exemple.test'])
+        : User::factory()->{$state}()->create(['email' => 'autre@exemple.test']);
 
-    apiLogin(['email' => 'autre@exemple.fr'])->assertForbidden();
+    apiLogin(['email' => 'autre@exemple.test'])->assertForbidden();
 
     expect(PersonalAccessToken::count())->toBe(0);
 
@@ -86,7 +86,7 @@ test('login is validated', function (array $overrides, string $field) {
     [['password' => ''], 'password'],
     [['device_name' => ''], 'device_name'],
     [['password' => str_repeat('a', 300)], 'password'],
-    [['email' => str_repeat('a', 250).'@exemple.fr'], 'email'],
+    [['email' => str_repeat('a', 250).'@exemple.test'], 'email'],
 ]);
 
 test('the token of the application only carries the right to use the routes of the technician', function () {
@@ -110,14 +110,14 @@ test('login attempts are rate limited', function () {
 });
 
 test('an account with two-factor authentication needs its code', function () {
-    $user = User::factory()->technician()->withTwoFactor()->create(['email' => 'secure@exemple.fr']);
+    $user = User::factory()->technician()->withTwoFactor()->create(['email' => 'secure@exemple.test']);
 
-    apiLogin(['email' => 'secure@exemple.fr'])->assertUnprocessable()->assertJsonValidationErrors('code');
-    apiLogin(['email' => 'secure@exemple.fr', 'code' => '000000'])->assertUnprocessable()->assertJsonValidationErrors('code');
+    apiLogin(['email' => 'secure@exemple.test'])->assertUnprocessable()->assertJsonValidationErrors('code');
+    apiLogin(['email' => 'secure@exemple.test', 'code' => '000000'])->assertUnprocessable()->assertJsonValidationErrors('code');
 
     $code = app(Google2FA::class)->getCurrentOtp(decrypt($user->two_factor_secret));
 
-    apiLogin(['email' => 'secure@exemple.fr', 'code' => $code])->assertOk()->assertJsonStructure(['token']);
+    apiLogin(['email' => 'secure@exemple.test', 'code' => $code])->assertOk()->assertJsonStructure(['token']);
 });
 
 test('a request without a token is refused', function () {

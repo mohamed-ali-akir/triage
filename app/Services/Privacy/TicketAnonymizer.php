@@ -6,6 +6,7 @@ use App\Models\AiSuggestion;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Support\Like;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -56,7 +57,8 @@ class TicketAnonymizer
             $erased = 0;
 
             // Read by blocks: someone who wrote hundreds of tickets must not fill the memory.
-            foreach ($user->requestedTickets()->whereNull('anonymized_at')->lazyById(200) as $ticket) {
+            // The attachments of the block are read with it, not once per ticket.
+            foreach ($user->requestedTickets()->whereNull('anonymized_at')->with('attachments')->lazyById(200) as $ticket) {
                 $this->anonymizeTicket($ticket);
                 $erased++;
             }
@@ -108,18 +110,22 @@ class TicketAnonymizer
             $erase = fn (?string $text): ?string => $text === null ? null : str_ireplace($mention, self::ERASED_PERSON, $text);
 
             Ticket::query()
-                ->where(fn ($query) => $query->whereLike('title', "%{$mention}%")->orWhereLike('description', "%{$mention}%"))
+                ->where(function ($query) use ($mention): void {
+                    Like::contains($query, 'title', $mention);
+                    Like::contains($query, 'description', $mention, 'or');
+                    Like::contains($query, 'satisfaction_comment', $mention, 'or');
+                })
                 ->eachById(fn (Ticket $ticket) => $ticket->forceFill([
                     'title' => $erase($ticket->title),
                     'description' => $erase($ticket->description),
+                    // A requester can thank a technician by name in the satisfaction comment.
+                    'satisfaction_comment' => $erase($ticket->satisfaction_comment),
                 ])->save());
 
-            TicketMessage::query()
-                ->whereLike('body', "%{$mention}%")
+            Like::contains(TicketMessage::query(), 'body', $mention)
                 ->eachById(fn (TicketMessage $message) => $message->forceFill(['body' => $erase($message->body)])->save());
 
-            AiSuggestion::query()
-                ->whereLike('reply', "%{$mention}%")
+            Like::contains(AiSuggestion::query(), 'reply', $mention)
                 ->eachById(fn (AiSuggestion $suggestion) => $suggestion->forceFill(['reply' => $erase($suggestion->reply)])->save());
         }
     }

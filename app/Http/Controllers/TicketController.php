@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -46,9 +47,14 @@ class TicketController extends Controller
         /** @var array{title: string, description: string} $data */
         $data = $request->safe()->only(['title', 'description']);
 
-        $ticket = $createTicket->handle($request->user(), $data);
+        // One transaction: a file the disk refuses leaves no ticket without its attachments,
+        // and the AI jobs (sent after the commit) never start for a ticket that was rolled back.
+        $ticket = DB::transaction(function () use ($request, $data, $createTicket, $storeAttachments): Ticket {
+            $ticket = $createTicket->handle($request->user(), $data);
+            $storeAttachments->handle($ticket, $request->user(), $request->file('attachments', []));
 
-        $storeAttachments->handle($ticket, $request->user(), $request->file('attachments', []));
+            return $ticket;
+        });
 
         return redirect()->route('tickets.show', $ticket)
             ->with('success', 'Votre ticket a été enregistré. Un technicien va le prendre en charge.');

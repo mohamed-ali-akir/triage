@@ -1,22 +1,22 @@
 # One place for every version used by the two modules.
-# The set below was chosen for stability (all released together around the end of 2024);
-# Android Studio offers to upgrade it with its "AGP Upgrade Assistant".
+# Upgraded together at the end of 2026: Compose 1.13 needs AGP 9.1 and compileSdk 37.1, and the
+# recent coroutines and OkHttp need Kotlin 2.2 or later (see docs/DECISIONS.md, D104).
 
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-coroutines = "1.9.0"
-serialization = "1.7.3"
+agp = "9.5.3"
+kotlin = "2.5.0"
+coroutines = "1.11.0"
+serialization = "1.13.0"
 retrofit = "3.0.0"
 okhttp = "5.5.1"
 junit = "4.13.2"
-composeBom = "2024.12.01"
-activityCompose = "1.9.3"
-lifecycle = "2.8.7"
-navigationCompose = "2.8.5"
-coreKtx = "1.15.0"
-androidxTestExtJunit = "1.2.1"
-androidxTestRunner = "1.6.2"
+composeBom = "2026.12.00"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+navigationCompose = "2.10.2"
+coreKtx = "1.19.1"
+androidxTestExtJunit = "1.3.0"
+androidxTestRunner = "1.7.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -46,7 +46,6 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

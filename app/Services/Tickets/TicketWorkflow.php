@@ -71,8 +71,11 @@ class TicketWorkflow
     public function triage(Ticket $ticket, Category $category, TicketPriority $priority, ?User $actor = null): Ticket
     {
         return DB::transaction(function () use ($ticket, $category, $priority, $actor): Ticket {
-            $oldCategoryId = $ticket->category_id;
-            $oldPriority = $ticket->priority;
+            // The old values are read again under the lock: two technicians who triage the same
+            // ticket at once each see what the other one really wrote, and the history stays true.
+            $current = $this->lock($ticket);
+            $oldCategoryId = $current->category_id;
+            $oldPriority = $current->priority;
 
             $ticket->category_id = $category->id;
             $ticket->priority = $priority;

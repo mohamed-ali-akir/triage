@@ -6,6 +6,7 @@ import fr.triage.mobile.core.api.TicketDto
 import fr.triage.mobile.core.data.ApiFailure
 import fr.triage.mobile.core.data.ApiResult
 import fr.triage.mobile.core.data.TicketRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +31,10 @@ class TicketDetailViewModel(
     private val _state = MutableStateFlow(TicketDetailUiState())
     val state: StateFlow<TicketDetailUiState> = _state.asStateFlow()
 
+    // The reading in progress: a new reading cancels it, so that an older answer that
+    // arrives last never overwrites a newer one (after a status change, for example).
+    private var loadJob: Job? = null
+
     init {
         load()
     }
@@ -37,7 +42,8 @@ class TicketDetailViewModel(
     fun load() {
         _state.update { it.copy(isLoading = true, error = null) }
 
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val result = ticketRepository.ticket(ticketId)
 
             _state.update { state ->

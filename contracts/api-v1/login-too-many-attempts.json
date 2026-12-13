@@ -1,0 +1,9 @@
+{
+    "status": 429,
+    "headers": {
+        "retry-after": "60"
+    },
+    "body": {
+        "message": "Trop de requêtes. Réessayez dans un instant."
+    }
+}

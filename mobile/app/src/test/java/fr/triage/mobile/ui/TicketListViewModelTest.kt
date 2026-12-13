@@ -155,4 +155,17 @@ class TicketListViewModelTest {
         assertTrue(viewModel.state.value.loggedOut)
         assertNull(tokens.token())
     }
+
+    @Test
+    fun `logging out stops the page being read`() {
+        val first = CompletableDeferred<TicketListResponse>()
+        api.ticketsAnswer = { first.await() }
+        val viewModel = viewModel()
+
+        viewModel.logout()
+        first.complete(ticketPage(current = 1, last = 1, total = 3, ids = 1..3))
+
+        assertTrue(viewModel.state.value.loggedOut)
+        assertTrue("No ticket is shown after logging out", viewModel.state.value.tickets.isEmpty())
+    }
 }

@@ -78,14 +78,14 @@ Triage, même si le téléphone en approuve d'autres (réseau wifi piégé, prox
 
 ```bash
 ./gradlew :app:assembleRelease \
-  -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ \
+  -Ptriage.apiBaseUrl=https://support.exemple.test/api/v1/ \
   -Ptriage.certificatePins=sha256/AAAA...=,sha256/BBBB...=
 ```
 
 L'empreinte d'un certificat se calcule à partir de sa clé publique :
 
 ```bash
-openssl s_client -connect support.exemple.fr:443 -servername support.exemple.fr < /dev/null 2> /dev/null \
+openssl s_client -connect support.exemple.test:443 -servername support.exemple.test < /dev/null 2> /dev/null \
   | openssl x509 -pubkey -noout \
   | openssl pkey -pubin -outform der \
   | openssl dgst -sha256 -binary \
@@ -165,10 +165,10 @@ prouve que Retrofit et kotlinx.serialization ont construit la requête.
 
 ## Versions
 
-Les versions sont dans `gradle/libs.versions.toml`. Elles ont été choisies ensemble fin 2024 et
-n'ont pas été mises à jour depuis : Dependabot propose les nouvelles versions chaque mois
-(`.github/dependabot.yml`), et Android Studio sait les appliquer avec son assistant de mise à
-niveau.
+Les versions sont dans `gradle/libs.versions.toml`. Elles ont été mises à niveau ensemble fin
+2026 (Gradle 9.9, plugin Android 9.5, Kotlin 2.5, Compose BOM 2026.12, `compileSdk` 37.1) : les
+nouvelles versions de Compose, des coroutines et d'OkHttp ne s'installent pas une à une (voir
+D104). Dependabot propose les nouvelles versions chaque mois (`.github/dependabot.yml`).
 
 ## Limites connues
 

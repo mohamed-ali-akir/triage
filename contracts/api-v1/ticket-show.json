@@ -1,0 +1,79 @@
+{
+    "status": 200,
+    "headers": {},
+    "body": {
+        "data": {
+            "id": 1,
+            "title": "Impossible de se connecter au VPN depuis mon domicile",
+            "status": {
+                "value": "in_progress",
+                "label": "En cours"
+            },
+            "priority": {
+                "value": "high",
+                "label": "Haute"
+            },
+            "category": {
+                "id": 1,
+                "name": "Réseau"
+            },
+            "requester": {
+                "id": 3,
+                "name": "Karim Benali"
+            },
+            "assignee": {
+                "id": 1,
+                "name": "Thomas Bernard"
+            },
+            "is_late": true,
+            "resolve_deadline": "2026-11-21T14:08:00+01:00",
+            "created_at": "2026-11-21T06:08:00+01:00",
+            "updated_at": "2026-11-21T08:29:00+01:00",
+            "description": "Depuis lundi, le client VPN affiche « Délai d'attente dépassé » dès que je me connecte depuis chez moi. Au bureau, tout fonctionne.",
+            "messages": [
+                {
+                    "id": 1,
+                    "body": "Toujours impossible ce matin, même après avoir redémarré la box.",
+                    "is_internal": false,
+                    "author": {
+                        "id": 3,
+                        "name": "Karim Benali"
+                    },
+                    "created_at": "2026-11-21T07:02:00+01:00"
+                },
+                {
+                    "id": 2,
+                    "body": "Pouvez-vous me dire quelle version du client VPN est installée ?",
+                    "is_internal": false,
+                    "author": {
+                        "id": 1,
+                        "name": "Thomas Bernard"
+                    },
+                    "created_at": "2026-11-21T08:29:00+01:00"
+                },
+                {
+                    "id": 3,
+                    "body": "Le certificat du serveur VPN a expiré hier : renouvellement demandé à l'équipe réseau.",
+                    "is_internal": true,
+                    "author": {
+                        "id": 1,
+                        "name": "Thomas Bernard"
+                    },
+                    "created_at": "2026-11-21T08:35:00+01:00"
+                }
+            ],
+            "earlier_messages_count": 0,
+            "allowed_statuses": [
+                {
+                    "value": "waiting_user",
+                    "label": "En attente utilisateur"
+                },
+                {
+                    "value": "resolved",
+                    "label": "Résolu"
+                }
+            ],
+            "can_reply": true
+        }
+    }
+}

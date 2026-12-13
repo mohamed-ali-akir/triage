@@ -73,3 +73,14 @@ test('the optional seeder loads the evaluation set as real tickets', function ()
         // The expected labels are never copied to the tickets: that would be cheating.
         ->and(Ticket::query()->whereNotNull('category_id')->count())->toBe(0);
 });
+
+test('the optional seeder creates nothing outside a development machine', function (string $environment) {
+    app()->detectEnvironment(fn () => $environment);
+    User::factory()->count(3)->create();
+
+    // --force: in production "db:seed" asks for a confirmation first.
+    $this->artisan('db:seed', ['--class' => EvaluationTicketsSeeder::class, '--force' => true])->assertSuccessful();
+
+    // Sixty fake tickets on real accounts would notify real people and fill the real queue.
+    expect(Ticket::count())->toBe(0);
+})->with(['production', 'staging']);

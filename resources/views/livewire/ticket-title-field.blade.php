@@ -1,9 +1,8 @@
 <div class="space-y-1">
-    <label for="title" class="block text-sm font-medium text-slate-700">Titre</label>
+    <x-form.label for="title">Titre</x-form.label>
 
     {{-- A plain form field: the ticket is still sent by the surrounding form. --}}
-    <input id="title" type="text" name="title" wire:model.live.debounce.400ms="title" required minlength="5" maxlength="150" autofocus
-           class="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+    <x-form.input name="title" :value="$title" wire:model.live.debounce.400ms="title" required minlength="5" maxlength="150" autofocus />
 
     <p class="text-xs text-slate-500">Résumez le problème en une phrase.</p>
 

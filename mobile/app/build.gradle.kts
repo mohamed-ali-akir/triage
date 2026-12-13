@@ -1,6 +1,8 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// No Kotlin Android plugin: AGP 9 compiles the Kotlin code itself.
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -19,7 +21,13 @@ val certificatePins: List<String> = providers.gradleProperty("triage.certificate
 
 android {
     namespace = "fr.triage.mobile"
-    compileSdk = 35
+    // Compose 1.13 compiles against Android 37.1, a minor API level. The target stays at 35:
+    // raising it changes how Android treats the application, which is a separate change.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "fr.triage.mobile"
@@ -57,13 +65,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -99,7 +109,7 @@ dependencies {
 // A release build is meant for real phones: it must reach the server over HTTPS and only accept
 // the certificate of that server. The check runs before any release compilation (assembleRelease,
 // bundleRelease...), not when Gradle reads this file, so the debug build keeps its HTTP default.
-val checkReleaseConfiguration by tasks.registering {
+val checkReleaseConfiguration = tasks.register("checkReleaseConfiguration") {
     group = "verification"
     description = "Refuses a release build without an HTTPS API address and certificate pins."
 
@@ -110,11 +120,11 @@ val checkReleaseConfiguration by tasks.registering {
         val pinFormat = Regex("^sha256/[A-Za-z0-9+/]{43}=$")
         val problems = buildList {
             if (!url.startsWith("https://")) {
-                add("La version release doit utiliser HTTPS : -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ (reçu : \"$url\").")
+                add("La version release doit utiliser HTTPS : -Ptriage.apiBaseUrl=https://support.exemple.test/api/v1/ (reçu : \"$url\").")
             }
             // Retrofit throws at start-up when the address does not end with a slash.
             if (!url.endsWith("/")) {
-                add("L'adresse de l'API doit finir par / : -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ (reçu : \"$url\").")
+                add("L'adresse de l'API doit finir par / : -Ptriage.apiBaseUrl=https://support.exemple.test/api/v1/ (reçu : \"$url\").")
             }
             if (pins.isEmpty()) {
                 add("La version release doit épingler le certificat du serveur : -Ptriage.certificatePins=sha256/...=,sha256/...= (voir mobile/README.md).")

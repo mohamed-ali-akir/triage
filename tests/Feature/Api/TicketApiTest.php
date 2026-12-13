@@ -3,6 +3,7 @@
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\TicketController;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
@@ -87,6 +88,32 @@ test('the detail returns the description, the thread and the possible actions', 
             ['value' => 'waiting_user', 'label' => 'En attente utilisateur'],
             ['value' => 'resolved', 'label' => 'Résolu'],
         ]);
+});
+
+test('the detail carries the latest messages only, oldest first, and counts the others', function () {
+    $ticket = assigned();
+    $shown = TicketController::MESSAGES_SHOWN;
+
+    foreach (range(1, $shown + 3) as $number) {
+        TicketMessage::factory()->for($ticket)->for($ticket->requester, 'author')
+            ->create(['body' => "Message {$number}", 'created_at' => now()->subMinutes(100 - $number)]);
+    }
+
+    $this->getJson("/api/v1/tickets/{$ticket->id}")
+        ->assertOk()
+        ->assertJsonCount($shown, 'data.messages')
+        ->assertJsonPath('data.messages.0.body', 'Message 4')
+        ->assertJsonPath('data.messages.'.($shown - 1).'.body', 'Message '.($shown + 3))
+        ->assertJsonPath('data.earlier_messages_count', 3);
+});
+
+test('a short thread is sent whole, with no earlier message', function () {
+    $ticket = assigned();
+    TicketMessage::factory()->for($ticket)->for($ticket->requester, 'author')->create();
+
+    $this->getJson("/api/v1/tickets/{$ticket->id}")
+        ->assertJsonCount(1, 'data.messages')
+        ->assertJsonPath('data.earlier_messages_count', 0);
 });
 
 test('personal details of other people are not exposed', function () {

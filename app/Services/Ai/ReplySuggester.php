@@ -67,7 +67,7 @@ class ReplySuggester
             return;
         }
 
-        $draft = $this->parse($answer->response->text, $articles);
+        $draft = $this->parse($answer->response, $articles);
 
         if ($draft === null) {
             $this->ai->flagInvalidOutput($answer);
@@ -138,11 +138,11 @@ class ReplySuggester
      * @param  Collection<int, KbArticle>  $articles
      * @return array{has_answer: bool, reply: string, article_ids: list<int>}|null
      */
-    private function parse(string $text, Collection $articles): ?array
+    private function parse(AiResponse $response, Collection $articles): ?array
     {
-        $data = json_decode(trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/u', '', trim($text))), true);
+        $data = $response->json();
 
-        if (! is_array($data)) {
+        if ($data === null) {
             return null;
         }
 

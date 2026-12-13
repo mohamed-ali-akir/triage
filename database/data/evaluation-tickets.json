@@ -12,7 +12,7 @@
         {
             "id": 2,
             "title": "PC portable ne s'allume plus",
-            "description": "Mon portable ne démarre plus du tout ce matin, aucun voyant ne s'allume même branché sur secteur. Je n'ai pas d'autre poste et j'ai une présentation client à 14 h. Vous pouvez me joindre au 06 45 12 78 90.",
+            "description": "Mon portable ne démarre plus du tout ce matin, aucun voyant ne s'allume même branché sur secteur. Je n'ai pas d'autre poste et j'ai une présentation client à 14 h. Vous pouvez me joindre au 06 39 98 45 12.",
             "expected_category": "materiel",
             "expected_priority": "high"
         },
@@ -348,7 +348,7 @@
         {
             "id": 50,
             "title": "Message d'absence pour une collègue en arrêt",
-            "description": "Sophie Marchand est en arrêt maladie pour deux semaines et n'a pas pu activer son message d'absence. Pouvez-vous le mettre en place et rediriger ses e-mails vers moi (c.petit@exemple.fr) ?",
+            "description": "Sophie Marchand est en arrêt maladie pour deux semaines et n'a pas pu activer son message d'absence. Pouvez-vous le mettre en place et rediriger ses e-mails vers moi (c.petit@exemple.test) ?",
             "expected_category": "messagerie",
             "expected_priority": "normal"
         },

@@ -1,0 +1,12 @@
+{
+    "status": 422,
+    "headers": {},
+    "body": {
+        "message": "Le champ message est obligatoire.",
+        "errors": {
+            "body": [
+                "Le champ message est obligatoire."
+            ]
+        }
+    }
+}

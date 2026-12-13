@@ -100,6 +100,9 @@ class TicketListViewModel(
     }
 
     fun logout() {
+        // A page still being read would fill the list again, or report an error, after logging out.
+        loading?.cancel()
+
         viewModelScope.launch {
             authRepository.logout()
             _state.update { it.copy(loggedOut = true) }

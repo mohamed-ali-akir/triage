@@ -1,0 +1,12 @@
+{
+    "status": 200,
+    "headers": {},
+    "body": {
+        "user": {
+            "id": 1,
+            "name": "Thomas Bernard",
+            "email": "thomas.bernard@triage.test",
+            "role": "technician"
+        }
+    }
+}

@@ -1,0 +1,34 @@
+{
+    "status": 200,
+    "headers": {},
+    "body": {
+        "data": {
+            "id": 2,
+            "title": "Mot de passe Windows oublié après mes congés",
+            "status": {
+                "value": "in_progress",
+                "label": "En cours"
+            },
+            "priority": {
+                "value": "critical",
+                "label": "Critique"
+            },
+            "category": {
+                "id": 2,
+                "name": "Accès et comptes"
+            },
+            "requester": {
+                "id": 4,
+                "name": "Marc Dubois"
+            },
+            "assignee": {
+                "id": 1,
+                "name": "Thomas Bernard"
+            },
+            "is_late": false,
+            "resolve_deadline": "2026-11-23T13:30:00+01:00",
+            "created_at": "2026-11-23T09:30:00+01:00",
+            "updated_at": "2026-11-23T10:00:00+01:00"
+        }
+    }
+}

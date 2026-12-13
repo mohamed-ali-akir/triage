@@ -7,7 +7,7 @@ return [
     | Cross-origin requests (CORS)
     |--------------------------------------------------------------------------
     |
-    | The API is called by the Android application, which is not a web page: it
+    | The API is called by the Android and iOS applications, which are not web pages: it
     | needs no CORS header at all. Without this file, Laravel answers
     | "Access-Control-Allow-Origin: *" on every /api/* route, which invites any
     | website to call the API from the browser of a visitor.

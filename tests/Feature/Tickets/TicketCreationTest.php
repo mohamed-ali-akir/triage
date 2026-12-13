@@ -10,6 +10,19 @@ test('a guest cannot reach the tickets', function () {
     $this->post('/tickets', [])->assertRedirect('/login');
 });
 
+test('each label of the new ticket form points to its field', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/tickets/create')
+        ->assertOk()
+        ->assertSee('<label for="title" class="block text-sm font-medium text-slate-700">Titre</label>', false)
+        ->assertSee('id="title"', false)
+        ->assertSee('<label for="description" class="block text-sm font-medium text-slate-700">Description</label>', false)
+        ->assertSee('id="description"', false)
+        ->assertSee('<label for="attachments" class="block text-sm font-medium text-slate-700">Pièces jointes (facultatif)</label>', false)
+        ->assertSee('<input type="file"', false)
+        ->assertSee('id="attachments" name="attachments[]"', false);
+});
+
 test('a user can create a ticket', function () {
     $user = User::factory()->create();
 

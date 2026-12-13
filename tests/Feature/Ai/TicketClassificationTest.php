@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Ai\AiProvider;
 use App\Services\Ai\AiProviderException;
 use Illuminate\Queue\Middleware\RateLimited;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -118,7 +119,7 @@ test('personal data is masked before the ticket is sent', function () {
 
     submitTicket(
         'Sophie Lambert ne peut plus se connecter',
-        'Son adresse sophie.lambert@exemple.fr est refusée depuis 192.168.4.12. Joignable au 06 12 34 56 78. '
+        'Son adresse sophie.lambert@exemple.test est refusée depuis 192.168.4.12. Joignable au 06 39 98 12 34. '
         .'Elle a essayé le mot de passe : Soleil2026 sans succès. Signé Karim Benali.',
     );
 
@@ -127,7 +128,7 @@ test('personal data is masked before the ticket is sent', function () {
     // The password never reached the database: it was removed when the ticket was stored.
     expect($sent)->toContain('[NOM_1]', '[EMAIL_1]', '[IP_1]', '[TELEPHONE_1]', '[mot de passe retiré]');
 
-    foreach (['Sophie', 'Lambert', 'Karim', 'Benali', 'exemple.fr', '192.168.4.12', '06 12 34 56 78', 'Soleil2026'] as $secret) {
+    foreach (['Sophie', 'Lambert', 'Karim', 'Benali', 'exemple.test', '192.168.4.12', '06 39 98 12 34', 'Soleil2026'] as $secret) {
         expect($sent)->not->toContain($secret);
     }
 });
@@ -262,4 +263,26 @@ test('a ticket that waited too long for the AI is released to manual triage', fu
     expect($stuck->refresh()->status)->toBe(TicketStatus::PendingValidation)
         ->and($stuck->triage_mode)->toBe(TriageMode::Manual)
         ->and($recent->refresh()->status)->toBe(TicketStatus::New);
+});
+
+test('a ticket the AI finishes while the release runs is left alone, and the others are still released', function () {
+    config(['ai.stuck_after_minutes' => 10]);
+
+    $finished = Ticket::factory()->create(['created_at' => now()->subMinutes(12)]);
+    $stuck = Ticket::factory()->create(['created_at' => now()->subMinutes(11)]);
+
+    // The worker comes back and triages this ticket after the command has read the list.
+    $done = false;
+    Ticket::retrieved(function (Ticket $ticket) use ($finished, &$done): void {
+        if (! $done && $ticket->is($finished)) {
+            $done = true;
+            DB::table('tickets')->where('id', $finished->id)->update(['status' => TicketStatus::PendingValidation->value, 'triage_mode' => TriageMode::Ai->value]);
+        }
+    });
+
+    $this->artisan('triage:release-stuck')->assertSuccessful();
+
+    expect($finished->refresh()->triage_mode)->toBe(TriageMode::Ai)
+        ->and($stuck->refresh()->status)->toBe(TicketStatus::PendingValidation)
+        ->and($stuck->triage_mode)->toBe(TriageMode::Manual);
 });

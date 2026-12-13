@@ -49,7 +49,7 @@ class TicketClassifier
                 throw ClassificationFailed::providerError($exception->errorCode);
             }
 
-            $classification = $this->parse($answer->response->text, $categories);
+            $classification = $this->parse($answer->response, $categories);
 
             if ($classification !== null) {
                 return $classification;
@@ -103,11 +103,11 @@ class TicketClassifier
      *
      * @param  Collection<int, Category>  $categories
      */
-    private function parse(string $text, Collection $categories): ?Classification
+    private function parse(AiResponse $response, Collection $categories): ?Classification
     {
-        $data = json_decode($this->stripCodeFence($text), true);
+        $data = $response->json();
 
-        if (! is_array($data)) {
+        if ($data === null) {
             return null;
         }
 
@@ -125,13 +125,5 @@ class TicketClassifier
         $category = $categories->firstWhere('slug', $data['category']);
 
         return new Classification($category, TicketPriority::from($data['priority']), (float) $data['confidence']);
-    }
-
-    /**
-     * Some models wrap their JSON in a Markdown code block: ```json ... ```
-     */
-    private function stripCodeFence(string $text): string
-    {
-        return trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/u', '', trim($text)));
     }
 }

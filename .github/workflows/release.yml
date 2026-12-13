@@ -1,0 +1,74 @@
+name: Release
+
+# A tag "v*" builds the debug APK and attaches it to a GitHub release. Run by hand (the
+# "workflow_dispatch" trigger), it only builds the APK and keeps it as an artifact of the run.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK de test (version de débogage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Same setup as the "mobile" job of ci.yml: Java 17 and the Gradle cache.
+      - uses: ./.github/actions/android
+
+      # Debug build: signed by the debug key that Android generates on the runner, so no secret
+      # is needed. The release build is not used: it refuses the default HTTP address.
+      - name: Compilation de l'APK de débogage
+        working-directory: mobile
+        run: ./gradlew :app:assembleDebug
+
+      - name: Nom du fichier
+        run: cp mobile/app/build/outputs/apk/debug/app-debug.apk triage-android-debug.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: triage-android-debug
+          path: triage-android-debug.apk
+          if-no-files-found: error
+
+      - name: Arrêt de Gradle
+        if: always()
+        working-directory: mobile
+        run: ./gradlew --stop
+
+  publish:
+    name: Publication de la release
+    needs: apk
+    # Only a tag publishes: a manual run on a branch has no tag to attach a release to.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: triage-android-debug
+
+      - name: Création de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **L'APK joint est une version de test, pas une version de production.**
+          Il est signé avec la clé de débogage d'Android, parle en HTTP simple et attend le serveur
+          Laravel à l'adresse `http://10.0.2.2:8000/api/v1/` (celle d'un émulateur Android vers
+          l'ordinateur qui l'héberge). Pour un vrai téléphone, compilez l'application avec
+          `-Ptriage.apiBaseUrl=...` (voir `mobile/README.md`).
+
+          Le détail des changements est dans `CHANGELOG.md`.
+          NOTES
+          gh release create "$TAG" triage-android-debug.apk \
+            --repo "$REPO" --title "$TAG" --notes-file notes.md --verify-tag

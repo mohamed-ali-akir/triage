@@ -1,0 +1,171 @@
+{
+  "sourceLanguage": "fr",
+  "strings": {
+    "Action non autorisée.": {
+      "extractionState": "manual"
+    },
+    "Adresse e-mail": {
+      "extractionState": "manual"
+    },
+    "Application du technicien": {
+      "extractionState": "manual"
+    },
+    "Assigné": {
+      "extractionState": "manual"
+    },
+    "Aucun message pour le moment.": {
+      "extractionState": "manual"
+    },
+    "Aucun ticket ne vous est assigné.": {
+      "extractionState": "manual"
+    },
+    "Catégorie": {
+      "extractionState": "manual"
+    },
+    "Ce ticket est clos : la discussion est fermée.": {
+      "extractionState": "manual"
+    },
+    "Ce ticket est introuvable.": {
+      "extractionState": "manual"
+    },
+    "Changer le statut": {
+      "extractionState": "manual"
+    },
+    "Chargement…": {
+      "extractionState": "manual"
+    },
+    "Clos": {
+      "extractionState": "manual"
+    },
+    "Code de double authentification": {
+      "extractionState": "manual"
+    },
+    "Compte": {
+      "extractionState": "manual"
+    },
+    "Créé le": {
+      "extractionState": "manual"
+    },
+    "Demandeur": {
+      "extractionState": "manual"
+    },
+    "Discussion": {
+      "extractionState": "manual"
+    },
+    "Déconnexion": {
+      "extractionState": "manual"
+    },
+    "Déverrouiller": {
+      "extractionState": "manual"
+    },
+    "Déverrouillez Triage pour voir vos tickets.": {
+      "extractionState": "manual"
+    },
+    "En attente utilisateur": {
+      "extractionState": "manual"
+    },
+    "En cours": {
+      "extractionState": "manual"
+    },
+    "En retard": {
+      "extractionState": "manual"
+    },
+    "Envoi…": {
+      "extractionState": "manual"
+    },
+    "Envoyer": {
+      "extractionState": "manual"
+    },
+    "Filtrer": {
+      "extractionState": "manual"
+    },
+    "Le message doit contenir au moins 2 caractères.": {
+      "extractionState": "manual"
+    },
+    "Le message ne doit pas dépasser 5 000 caractères.": {
+      "extractionState": "manual"
+    },
+    "Le serveur a rencontré une erreur. Réessayez plus tard.": {
+      "extractionState": "manual"
+    },
+    "Le trousseau de l'iPhone est inaccessible. Déverrouillez-le, puis réessayez.": {
+      "extractionState": "manual"
+    },
+    "Liste indisponible": {
+      "extractionState": "manual"
+    },
+    "Mes tickets": {
+      "extractionState": "manual"
+    },
+    "Messages plus anciens, à lire sur le site : %@": {
+      "extractionState": "manual"
+    },
+    "Mot de passe": {
+      "extractionState": "manual"
+    },
+    "Note interne": {
+      "extractionState": "manual"
+    },
+    "Note interne (invisible du demandeur)": {
+      "extractionState": "manual"
+    },
+    "Réessayer": {
+      "extractionState": "manual"
+    },
+    "Réponse inattendue du serveur.": {
+      "extractionState": "manual"
+    },
+    "Résolu": {
+      "extractionState": "manual"
+    },
+    "Saisissez votre adresse e-mail.": {
+      "extractionState": "manual"
+    },
+    "Saisissez votre mot de passe.": {
+      "extractionState": "manual"
+    },
+    "Se connecter": {
+      "extractionState": "manual"
+    },
+    "Serveur injoignable. Vérifiez votre connexion, puis réessayez.": {
+      "extractionState": "manual"
+    },
+    "Statut": {
+      "extractionState": "manual"
+    },
+    "Ticket": {
+      "extractionState": "manual"
+    },
+    "Ticket indisponible": {
+      "extractionState": "manual"
+    },
+    "Tous les statuts": {
+      "extractionState": "manual"
+    },
+    "Triage": {
+      "extractionState": "manual"
+    },
+    "Triage est verrouillé.": {
+      "extractionState": "manual"
+    },
+    "Trop de tentatives. Patientez %@ avant de réessayer.": {
+      "extractionState": "manual"
+    },
+    "Trop de tentatives. Patientez un moment avant de réessayer.": {
+      "extractionState": "manual"
+    },
+    "Verrouiller avec Face ID": {
+      "extractionState": "manual"
+    },
+    "Votre message": {
+      "extractionState": "manual"
+    },
+    "Votre session a expiré. Reconnectez-vous.": {
+      "extractionState": "manual"
+    },
+    "Échéance": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

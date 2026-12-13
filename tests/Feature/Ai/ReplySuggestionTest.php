@@ -34,7 +34,7 @@ beforeEach(function () {
 
     $this->ticket = Ticket::factory()->for($this->requester, 'requester')->pendingValidation()->create([
         'title' => 'VPN : échec de l\'authentification',
-        'description' => 'Karim Benali ne peut plus se connecter au VPN depuis son domicile, joignable sur karim@exemple.fr.',
+        'description' => 'Karim Benali ne peut plus se connecter au VPN depuis son domicile, joignable sur karim@exemple.test.',
     ]);
     $this->suggestion = AiSuggestion::factory()->for($this->ticket)->create(['category_id' => $this->network->id]);
 });
@@ -67,7 +67,7 @@ test('the real names are put back in the draft shown to the technician', functio
 
     expect($this->suggestion->refresh()->reply)
         ->toContain('Bonjour Karim Benali,')
-        ->toContain('karim@exemple.fr')
+        ->toContain('karim@exemple.test')
         ->not->toContain('[NOM_1]')
         ->not->toContain('[EMAIL_1]');
 });
@@ -84,7 +84,7 @@ test('the AI receives the masked ticket and the published articles only', functi
         ->toContain('Générer un nouveau certificat')
         ->toContain('[NOM_1]')
         ->not->toContain('Karim')
-        ->not->toContain('karim@exemple.fr')
+        ->not->toContain('karim@exemple.test')
         ->not->toContain('PROCEDURE-NON-VALIDEE')
         ->and($call['system'])->toContain('has_answer')
         ->and($call['schema']['properties']['article_ids']['items']['enum'])->toBe([$this->vpnArticle->id]);

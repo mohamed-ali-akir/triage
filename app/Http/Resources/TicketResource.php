@@ -36,6 +36,11 @@ class TicketResource extends JsonResource
             // Detail only (see TicketController::show).
             'description' => $this->when($this->relationLoaded('messages'), fn () => $this->description),
             'messages' => TicketMessageResource::collection($this->whenLoaded('messages')),
+            // Older messages left out of the answer (see TicketController::MESSAGES_SHOWN).
+            'earlier_messages_count' => $this->when(
+                $this->relationLoaded('messages'),
+                fn () => max(0, (int) $this->resource->getAttribute('visible_messages_count') - $this->messages->count()),
+            ),
             'allowed_statuses' => $this->when($this->relationLoaded('messages'), fn () => $this->allowedStatuses($request)),
             'can_reply' => $this->when($this->relationLoaded('messages'), fn () => $request->user()->can('reply', $this->resource)),
         ];

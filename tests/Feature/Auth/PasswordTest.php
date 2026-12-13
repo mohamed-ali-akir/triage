@@ -53,6 +53,22 @@ test('a user can change their password from the profile page', function () {
     expect(Hash::check('new-secret-password', $user->refresh()->password))->toBeTrue();
 });
 
+test('a new password longer than the login form accepts is refused', function () {
+    $user = User::factory()->create();
+    $tooLong = str_repeat('a', 256);
+
+    // The login form stops at 255 characters: such a password could never be typed back.
+    $this->actingAs($user)
+        ->put('/user/password', [
+            'current_password' => 'password',
+            'password' => $tooLong,
+            'password_confirmation' => $tooLong,
+        ])
+        ->assertSessionHasErrorsIn('updatePassword', 'password');
+
+    expect(Hash::check('password', $user->refresh()->password))->toBeTrue();
+});
+
 test('the current password is required to change it', function () {
     $user = User::factory()->create();
 

@@ -45,9 +45,12 @@ class TicketExportController extends Controller
      */
     private function row(Ticket $ticket): array
     {
-        $onTime = $ticket->resolved_at === null || $ticket->resolveDeadline() === null
-            ? ''
-            : ($ticket->resolved_at->lessThanOrEqualTo($ticket->resolveDeadline()) ? 'oui' : 'non');
+        // Same rule as the dashboard: Ticket::wasResolvedOnTime() (null = not resolved, or no deadline).
+        $onTime = match ($ticket->wasResolvedOnTime()) {
+            true => 'oui',
+            false => 'non',
+            null => '',
+        };
 
         return [
             $ticket->id,

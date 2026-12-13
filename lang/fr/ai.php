@@ -18,6 +18,7 @@ return [
         'overloaded' => 'Service surchargé',
         'authentication' => 'Clé refusée',
         'not_configured' => 'Clé absente',
+        'insecure_transport' => 'Connexion en clair refusée',
         'refusal' => 'Refus du modèle',
         'max_tokens' => 'Réponse tronquée',
         'empty_answer' => 'Réponse vide',

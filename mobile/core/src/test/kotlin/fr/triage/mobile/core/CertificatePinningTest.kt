@@ -11,19 +11,19 @@ class CertificatePinningTest {
 
     @Test
     fun `without a pin any trusted certificate is accepted`() {
-        val client = ApiFactory.httpClient("https://support.exemple.fr/api/v1/", InMemoryTokenStore(), emptyList())
+        val client = ApiFactory.httpClient("https://support.exemple.test/api/v1/", InMemoryTokenStore(), emptyList())
 
         assertTrue(client.certificatePinner.pins.isEmpty())
     }
 
     @Test
     fun `a pin is attached to the host of the server`() {
-        val client = ApiFactory.httpClient("https://support.exemple.fr/api/v1/", InMemoryTokenStore(), listOf(pin))
+        val client = ApiFactory.httpClient("https://support.exemple.test/api/v1/", InMemoryTokenStore(), listOf(pin))
 
         val pins = client.certificatePinner.pins
 
         assertEquals(1, pins.size)
-        assertEquals("support.exemple.fr", pins.single().pattern)
+        assertEquals("support.exemple.test", pins.single().pattern)
         assertEquals("sha256", pins.single().hashAlgorithm)
     }
 }

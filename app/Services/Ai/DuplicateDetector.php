@@ -79,9 +79,9 @@ class DuplicateDetector
             return null;
         }
 
-        $data = json_decode($answer->response->text, true);
+        $data = $answer->response->json();
 
-        $validator = Validator::make(is_array($data) ? $data : [], [
+        $validator = Validator::make($data ?? [], [
             'duplicate_ids' => ['present', 'array'],
             // The AI can only confirm tickets it was shown.
             'duplicate_ids.*' => ['integer', 'distinct', Rule::in($candidates->modelKeys())],

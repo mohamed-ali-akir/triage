@@ -1,0 +1,124 @@
+{
+    "status": 200,
+    "headers": {},
+    "body": {
+        "data": [
+            {
+                "id": 2,
+                "title": "Mot de passe Windows oublié après mes congés",
+                "status": {
+                    "value": "assigned",
+                    "label": "Assigné"
+                },
+                "priority": {
+                    "value": "critical",
+                    "label": "Critique"
+                },
+                "category": {
+                    "id": 2,
+                    "name": "Accès et comptes"
+                },
+                "requester": {
+                    "id": 4,
+                    "name": "Marc Dubois"
+                },
+                "assignee": {
+                    "id": 1,
+                    "name": "Thomas Bernard"
+                },
+                "is_late": false,
+                "resolve_deadline": "2026-11-23T13:30:00+01:00",
+                "created_at": "2026-11-23T09:30:00+01:00",
+                "updated_at": "2026-11-23T09:42:00+01:00"
+            },
+            {
+                "id": 1,
+                "title": "Impossible de se connecter au VPN depuis mon domicile",
+                "status": {
+                    "value": "in_progress",
+                    "label": "En cours"
+                },
+                "priority": {
+                    "value": "high",
+                    "label": "Haute"
+                },
+                "category": {
+                    "id": 1,
+                    "name": "Réseau"
+                },
+                "requester": {
+                    "id": 3,
+                    "name": "Karim Benali"
+                },
+                "assignee": {
+                    "id": 1,
+                    "name": "Thomas Bernard"
+                },
+                "is_late": true,
+                "resolve_deadline": "2026-11-21T14:08:00+01:00",
+                "created_at": "2026-11-21T06:08:00+01:00",
+                "updated_at": "2026-11-21T08:29:00+01:00"
+            },
+            {
+                "id": 3,
+                "title": "Écran secondaire qui clignote",
+                "status": {
+                    "value": "waiting_user",
+                    "label": "En attente utilisateur"
+                },
+                "priority": {
+                    "value": "low",
+                    "label": "Basse"
+                },
+                "category": null,
+                "requester": {
+                    "id": 3,
+                    "name": "Karim Benali"
+                },
+                "assignee": {
+                    "id": 1,
+                    "name": "Thomas Bernard"
+                },
+                "is_late": false,
+                "resolve_deadline": "2026-11-25T15:00:00+01:00",
+                "created_at": "2026-11-22T15:00:00+01:00",
+                "updated_at": "2026-11-22T16:20:00+01:00"
+            }
+        ],
+        "links": {
+            "first": "http://localhost/api/v1/tickets?page=1",
+            "last": "http://localhost/api/v1/tickets?page=1",
+            "prev": null,
+            "next": null
+        },
+        "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "links": [
+                {
+                    "url": null,
+                    "label": "&laquo; Précédent",
+                    "page": null,
+                    "active": false
+                },
+                {
+                    "url": "http://localhost/api/v1/tickets?page=1",
+                    "label": "1",
+                    "page": 1,
+                    "active": true
+                },
+                {
+                    "url": null,
+                    "label": "Suivant &raquo;",
+                    "page": null,
+                    "active": false
+                }
+            ],
+            "path": "http://localhost/api/v1/tickets",
+            "per_page": 20,
+            "to": 3,
+            "total": 3
+        }
+    }
+}

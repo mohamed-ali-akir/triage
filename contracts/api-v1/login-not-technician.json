@@ -1,0 +1,7 @@
+{
+    "status": 403,
+    "headers": {},
+    "body": {
+        "message": "L'application mobile est réservée aux techniciens."
+    }
+}

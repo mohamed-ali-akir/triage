@@ -2,7 +2,7 @@
 
 {{-- A label, the form control passed as slot, an optional hint and the validation error. --}}
 <div {{ $attributes->class('space-y-1') }}>
-    <label for="{{ $name }}" class="block text-sm font-medium text-slate-700">{{ $label }}</label>
+    <x-form.label :for="$name">{{ $label }}</x-form.label>
 
     {{ $slot }}
 

@@ -4,6 +4,9 @@ Ce document reprend l'audit de sécurité du 23 novembre 2026 : les 16 faiblesse
 a été corrigé, le fichier qui applique chaque correction et le test qui la vérifie. Il se
 termine par ce qui reste une limite.
 
+L'audit OWASP Top 10 (2025) du 5 décembre 2026, qui range ces protections par catégorie et
+ajoute ses propres constats, est dans [OWASP.md](OWASP.md).
+
 ## Avant une mise en production
 
 ```bash
@@ -100,19 +103,45 @@ incomplètes. Chacune a maintenant son test.
 | `MAIL_MAILER=log` en production : aucun e-mail ne part | `triage:check-deployment` le signale | `CheckDeployment` | `DeploymentCheckTest` |
 | `robots.txt` autorisait l'indexation | Tout est interdit aux robots | `public/robots.txt` | — |
 
+## L'audit OWASP du 5 décembre 2026
+
+Détail dans [OWASP.md](OWASP.md) : 19 constats, dont un seul de gravité élevée, corrigé.
+
+| Faiblesse | Correction | Code | Test |
+|---|---|---|---|
+| Les codes de double authentification se tentaient sans plafond dans la durée (environ 9 000 par jour entre le site et l'API), et les refus du site n'étaient pas journalisés | 10 codes refusés par compte, site et API ensemble, bloquent le second facteur 24 heures au plus ; un bon code remet le compteur à zéro ; refus et blocage journalisés | `TwoFactorAttempts`, `EnforceTwoFactorLockout`, `Api\V1\AuthController`, `FortifyServiceProvider` | `TwoFactorLockoutTest` |
+
 ## Le journal de sécurité
 
 `storage/logs/audit-AAAA-MM-JJ.log`, conservé 180 jours. Il reçoit :
 
 - les connexions réussies et les déconnexions (identifiant du compte) ;
 - les tentatives échouées (adresse e-mail essayée, jamais le mot de passe) ;
-- les connexions de l'application mobile et les codes de double authentification refusés ;
+- les connexions de l'application mobile et les codes de double authentification refusés, sur
+  le site comme dans l'API, et le blocage du compte après trop de codes refusés ;
 - les réinitialisations de mot de passe ;
 - les comptes créés ou modifiés par un administrateur : qui, quel compte, quels champs ;
 - les exports CSV des tickets : qui, combien de tickets.
 
 Chaque ligne porte l'adresse IP. Le journal n'a pas d'écran dans l'application : il se lit sur
 le serveur.
+
+## L'application iOS
+
+Elle applique les mêmes règles que l'application Android, avec les moyens d'iOS. Chaque ligne a
+son test ou sa vérification de CI.
+
+| Risque | Réponse | Preuve |
+|---|---|---|
+| Vol du jeton | Trousseau, `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` : lisible téléphone déverrouillé, absent des sauvegardes et d'un nouvel iPhone. Le mot de passe n'est jamais stocké, et il est effacé du ViewModel après la connexion | `KeychainCredentialStoreTests.accessibility` (simulateur), `LoginViewModelTests.success` |
+| Session révoquée | 401 : session effacée de l'appareil, retour à la connexion avec « session expirée ». Le 401 d'un ancien jeton n'efface pas la session ouverte depuis | `TicketUseCaseTests`, `SessionKeeperTests`, `AppContainerTests.expiredSession` |
+| Trafic intercepté | App Transport Security : HTTPS imposé. Exception limitée aux adresses locales et à la configuration Debug (serveur de développement) | Étape « Version Release, HTTPS seulement » du job `ios-app`, `DebugTransportSecurityTests` |
+| Jeton dans un journal | `AccessToken`, `Credentials` et `HTTPRequest` masquent le jeton, le mot de passe et le code dans leur description et dans `dump`. Journaux OSLog : adresse privée, ni en-tête ni corps ; `print` interdit | `DomainTests.dumpIsRedacted`, `requestIsRedacted`, `ios/scripts/check-logs.py` |
+| Téléphone prêté ou posé | Verrouillage Face ID facultatif (code de l'iPhone en secours) ; tickets masqués dans le sélecteur d'applications et cachés à VoiceOver derrière le verrou | `AppLockTests`, `CoverTests` |
+| Trop de requêtes | 429 : message, pas de nouvel essai en boucle | `refusedLogin`, `TicketListViewModelTests.failure` |
+| Exigence d'Apple | `PrivacyInfo.xcprivacy` : ni suivi ni donnée collectée ; seule API sensible, `UserDefaults` pour le réglage Face ID | `PrivacyTests`, étape Release du job `ios-app` |
+
+Non fait : l'épinglage de certificat (D99), et rien n'a été vérifié sur un vrai iPhone.
 
 ## Ce qui reste une limite
 

@@ -173,6 +173,7 @@ class RepositoryTest {
               "is_late":false,"resolve_deadline":null,"created_at":"x","updated_at":"x",
               "description":"Compte verrouillé.",
               "messages":[{"id":15,"body":"Je regarde.","is_internal":true,"author":{"id":2,"name":"Thomas Bernard"},"created_at":"x"}],
+              "earlier_messages_count":3,
               "allowed_statuses":[{"value":"in_progress","label":"En cours"}],"can_reply":true,
               "a_field_added_later":"ignored"}}
             """.trimIndent(),
@@ -185,6 +186,7 @@ class RepositoryTest {
         assertEquals("in_progress", ticket.allowedStatuses.single().value)
         assertTrue(ticket.canReply)
         assertTrue(ticket.messages.single().isInternal)
+        assertEquals(3, ticket.earlierMessagesCount)
     }
 
     @Test

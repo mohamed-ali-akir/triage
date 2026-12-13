@@ -29,6 +29,7 @@
     <string name="ticket_change_status">Changer le statut</string>
     <string name="ticket_discussion">Discussion</string>
     <string name="ticket_no_message">Aucun message pour le moment.</string>
+    <string name="ticket_earlier_messages">Messages plus anciens, à lire sur le site : %1$d</string>
     <string name="ticket_requester">Demandeur : %1$s</string>
     <string name="ticket_category">Catégorie : %1$s</string>
     <string name="ticket_created_at">Créé le %1$s</string>

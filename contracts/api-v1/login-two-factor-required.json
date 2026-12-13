@@ -1,0 +1,12 @@
+{
+    "status": 422,
+    "headers": {},
+    "body": {
+        "message": "Le code de double authentification est requis.",
+        "errors": {
+            "code": [
+                "Le code de double authentification est requis."
+            ]
+        }
+    }
+}

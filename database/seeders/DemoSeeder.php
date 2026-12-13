@@ -16,9 +16,12 @@ use App\Models\KbArticle;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Ai\SuggestionReviewer;
+use App\Services\Demo\DemoDatabase;
+use App\Services\Demo\DemoMode;
 use App\Services\Tickets\TicketWorkflow;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Demonstration data: 1 administrator, 2 technicians, 5 users, tickets in every status
@@ -30,6 +33,8 @@ use Illuminate\Support\Carbon;
 class DemoSeeder extends Seeder
 {
     private Carbon $startedAt;
+
+    private bool $publicDemo = false;
 
     public function __construct(
         private readonly CreateTicket $createTicket,
@@ -44,7 +49,11 @@ class DemoSeeder extends Seeder
         // development machine or in the tests only: any other environment (production,
         // but also "staging" or a misspelt name) gets none, even when this seeder is
         // called by name with "db:seed --class=DemoSeeder".
-        if (! app()->environment('local', 'testing')) {
+        // The public demo (DEMO_MODE, a database of its own) gets them too, but with a random
+        // password nobody knows: its visitors enter through the buttons of the login page.
+        $this->publicDemo = DemoMode::enabled();
+
+        if (! $this->publicDemo && ! app()->environment('local', 'testing')) {
             $this->command?->warn('Données de démonstration ignorées : elles sont réservées au développement.');
 
             return;
@@ -69,6 +78,11 @@ class DemoSeeder extends Seeder
 
         // Give the clock back: the seeder moved it to simulate the past.
         Carbon::setTestNow();
+
+        // Only now, with the data complete: the nightly reset may erase this database again.
+        if ($this->publicDemo) {
+            DemoDatabase::mark();
+        }
     }
 
     /**
@@ -94,7 +108,7 @@ class DemoSeeder extends Seeder
             $users[$key] = User::firstOrNew(['email' => $email])->forceFill([
                 'name' => $name,
                 // Demonstration password only. Never use it outside a demo.
-                'password' => 'password',
+                'password' => $this->publicDemo ? Str::random(40) : 'password',
                 'role' => $role,
                 'is_active' => true,
                 'department_id' => Department::query()->where('name', $department)->value('id'),

@@ -1,0 +1,7 @@
+{
+    "status": 403,
+    "headers": {},
+    "body": {
+        "message": "Ce ticket est clos : la discussion est fermée."
+    }
+}

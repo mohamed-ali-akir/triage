@@ -39,6 +39,8 @@ choix techniques dans [DECISIONS.md](DECISIONS.md).
 | `database/seeders` | Données de référence et données de démonstration |
 | `tests` | Tests de fonctionnalité (`Feature`) et unitaires (`Unit`) |
 | `mobile` | Application Android du technicien (voir [mobile/README.md](../mobile/README.md)) |
+| `ios` | Application iOS du technicien (voir [ios/README.md](../ios/README.md)) |
+| `contracts/api-v1` | Réponses réelles de l'API, relues par les tests du serveur et de l'application iOS |
 
 ## Convention de langue
 

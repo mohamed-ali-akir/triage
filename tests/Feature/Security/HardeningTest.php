@@ -5,7 +5,10 @@ use App\Livewire\TicketThread;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
 /*
@@ -150,7 +153,7 @@ describe('the security journal', function () {
     });
 
     test('refuses an oversized login before the hash and the journal', function () {
-        $longEmail = str_repeat('a', 250).'@exemple.fr';
+        $longEmail = str_repeat('a', 250).'@exemple.test';
 
         $this->from('/login')
             ->post('/login', ['email' => $longEmail, 'password' => 'password'])
@@ -184,6 +187,31 @@ describe('the security journal', function () {
             ->toContain('"role"')
             ->not->toContain('mot-de-passe-provisoire');
     });
+});
+
+test('the address of the visitor is read behind the trusted proxies, however the list is written', function (string $setting) {
+    config(['security.trusted_proxies' => $setting]);
+    (new AppServiceProvider($this->app))->boot();
+
+    Route::get('/_test/ip', fn (Request $request) => $request->ip());
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9'])
+        ->get('/_test/ip')
+        ->assertSee('203.0.113.9');
+})->with([
+    'with spaces after the commas' => '10.0.0.1, 10.0.0.2',
+    'every proxy' => '*',
+]);
+
+test('a visitor that is not a trusted proxy cannot choose its address', function () {
+    config(['security.trusted_proxies' => '10.0.0.1']);
+    (new AppServiceProvider($this->app))->boot();
+
+    Route::get('/_test/ip', fn (Request $request) => $request->ip());
+
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7', 'HTTP_X_FORWARDED_FOR' => '203.0.113.9'])
+        ->get('/_test/ip')
+        ->assertSee('198.51.100.7');
 });
 
 test('the API does not invite other websites to call it from a browser', function () {

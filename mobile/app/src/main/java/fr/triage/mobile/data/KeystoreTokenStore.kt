@@ -24,9 +24,12 @@ class KeystoreTokenStore(context: Context) : TokenStore {
     private val preferences = context.getSharedPreferences("triage_session", Context.MODE_PRIVATE)
 
     // The interceptor reads the token on every request: decrypt it once.
-    @Volatile
+    // token(), save() and clear() run one at a time (network thread and main thread): a token
+    // decrypted while the user logs out can no longer come back in the cache after clear(), and two
+    // first calls cannot each create their own Keystore key.
     private var cachedToken: String? = null
 
+    @Synchronized
     override fun token(): String? {
         cachedToken?.let { return it }
 
@@ -45,6 +48,7 @@ class KeystoreTokenStore(context: Context) : TokenStore {
         return token
     }
 
+    @Synchronized
     override fun save(token: String) {
         val encrypted = orNullIfKeystoreFails { encrypt(token) }
 
@@ -58,6 +62,7 @@ class KeystoreTokenStore(context: Context) : TokenStore {
         cachedToken = token
     }
 
+    @Synchronized
     override fun clear() {
         preferences.edit().remove(KEY_TOKEN).apply()
         cachedToken = null

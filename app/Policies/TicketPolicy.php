@@ -5,9 +5,12 @@ namespace App\Policies;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class TicketPolicy
 {
+    private const CLOSED_TICKET = 'Ce ticket est clos : la discussion est fermée.';
+
     /**
      * Every authenticated user has a ticket list (their own tickets).
      */
@@ -28,9 +31,11 @@ class TicketPolicy
      * The mobile application only works on the tickets assigned to its technician:
      * a lost phone opens those tickets, not the whole queue.
      */
-    public function accessFromMobile(User $user, Ticket $ticket): bool
+    public function accessFromMobile(User $user, Ticket $ticket): Response
     {
-        return $user->isTechnician() && $ticket->assignee_id === $user->id;
+        return $user->isTechnician() && $ticket->assignee_id === $user->id
+            ? Response::allow()
+            : Response::deny('Ce ticket n\'est pas assigné à votre compte.');
     }
 
     public function create(User $user): bool
@@ -41,19 +46,20 @@ class TicketPolicy
     /**
      * The requester and the technicians can write in the thread of an open ticket.
      */
-    public function reply(User $user, Ticket $ticket): bool
+    public function reply(User $user, Ticket $ticket): Response
     {
+        // The reason is given: the mobile application shows it as it is.
         if (! $ticket->status->isOpen()) {
-            return false;
+            return Response::deny(self::CLOSED_TICKET);
         }
 
-        return $user->isTechnician() || $ticket->requester_id === $user->id;
+        return $user->isTechnician() || $ticket->requester_id === $user->id ? Response::allow() : Response::deny();
     }
 
     /**
      * The requester and the technicians join files to an open ticket.
      */
-    public function attach(User $user, Ticket $ticket): bool
+    public function attach(User $user, Ticket $ticket): Response
     {
         return $this->reply($user, $ticket);
     }
@@ -61,9 +67,13 @@ class TicketPolicy
     /**
      * Internal notes are written by technicians and never shown to the requester.
      */
-    public function writeInternalNote(User $user, Ticket $ticket): bool
+    public function writeInternalNote(User $user, Ticket $ticket): Response
     {
-        return $ticket->status->isOpen() && $user->isTechnician();
+        if (! $ticket->status->isOpen()) {
+            return Response::deny(self::CLOSED_TICKET);
+        }
+
+        return $user->isTechnician() ? Response::allow() : Response::deny();
     }
 
     /**

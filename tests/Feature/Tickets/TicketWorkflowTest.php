@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\TicketEventType;
+use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Exceptions\InvalidTicketTransition;
+use App\Models\Category;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Tickets\TicketWorkflow;
@@ -95,4 +97,22 @@ test('creating a ticket sends it to the validation queue with its history', func
         ->and($events[1]->type)->toBe(TicketEventType::StatusChanged)
         ->and($events[1]->new_value)->toBe('pending_validation')
         ->and($events[1]->user_id)->toBeNull();
+});
+
+test('triaging compares with what the database holds, not with a page opened earlier', function () {
+    $network = Category::factory()->create();
+    $hardware = Category::factory()->create();
+    $ticket = Ticket::factory()->create();
+    $ticket->forceFill(['category_id' => $network->id, 'priority' => TicketPriority::Low])->save();
+
+    // Two technicians opened the ticket; the first one triages it.
+    $stale = Ticket::query()->findOrFail($ticket->id);
+    $this->workflow->triage($ticket, $hardware, TicketPriority::High, $this->technician);
+
+    // The second one sends the same triage from the page opened before: nothing changes any more.
+    $this->workflow->triage($stale, $hardware, TicketPriority::High, $this->technician);
+
+    expect($ticket->events()->count())->toBe(2)
+        ->and($ticket->refresh()->category_id)->toBe($hardware->id)
+        ->and($ticket->priority)->toBe(TicketPriority::High);
 });

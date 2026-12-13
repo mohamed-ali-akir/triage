@@ -7,11 +7,11 @@ beforeEach(function () {
 });
 
 test('e-mail addresses are masked', function () {
-    $masked = $this->masker->mask('Écrivez à julie.moreau@exemple.fr ou à Support+IT@Exemple.co.uk.');
+    $masked = $this->masker->mask('Écrivez à julie.moreau@exemple.test ou à Support+IT@Exemple.co.uk.');
 
     expect($masked->text)->toBe('Écrivez à [EMAIL_1] ou à [EMAIL_2].')
         ->and($masked->replacements)->toBe([
-            '[EMAIL_1]' => 'julie.moreau@exemple.fr',
+            '[EMAIL_1]' => 'julie.moreau@exemple.test',
             '[EMAIL_2]' => 'Support+IT@Exemple.co.uk',
         ]);
 });
@@ -28,14 +28,14 @@ test('French phone numbers are masked in their usual forms', function (string $p
     expect($masked->text)->toBe('Rappelez-moi au [TELEPHONE_1] avant midi.')
         ->and($masked->replacements['[TELEPHONE_1]'])->toBe($phone);
 })->with([
-    '06 12 34 56 78',
-    '06.12.34.56.78',
-    '06-12-34-56-78',
-    '0612345678',
-    '+33 6 12 34 56 78',
-    '+33612345678',
-    '0033 6 12 34 56 78',
-    '+33 (0)6 12 34 56 78',
+    '06 39 98 12 34',
+    '06.39.98.12.34',
+    '06-39-98-12-34',
+    '0639981234',
+    '+33 6 39 98 12 34',
+    '+33639981234',
+    '0033 6 39 98 12 34',
+    '+33 (0)6 39 98 56 78',
 ]);
 
 test('numbers that are not phone numbers are left alone', function (string $text) {
@@ -88,6 +88,14 @@ test('a login is masked', function () {
     expect($this->masker->mask('Mon identifiant est jdupont et je suis bloqué.')->text)
         ->toBe('Mon identifiant est [IDENTIFIANT_1] et je suis bloqué.');
 });
+
+test('a login with dots is masked whole, the final dot stays', function (string $text, string $expected) {
+    expect($this->masker->mask($text)->text)->toBe($expected);
+})->with([
+    ['Mon identifiant est jean.dupont.', 'Mon identifiant est [IDENTIFIANT_1].'],
+    ['login : j.dupont.ext, merci', 'login : [IDENTIFIANT_1], merci'],
+    ['identifiant = jdupont. Merci', 'identifiant = [IDENTIFIANT_1]. Merci'],
+]);
 
 test('bank and social security numbers are masked', function (string $text, string $expected) {
     expect($this->masker->mask($text)->text)->toBe($expected);
@@ -164,7 +172,7 @@ test('a text without personal data is returned unchanged', function () {
 
 test('every kind of data is masked in one realistic ticket', function () {
     $masked = $this->masker->mask(
-        "Karim Benali (karim.benali@exemple.fr, 06 12 34 56 78) n'accède plus au VPN depuis 192.168.10.5. "
+        "Karim Benali (karim.benali@exemple.test, 06 39 98 12 34) n'accède plus au VPN depuis 192.168.10.5. "
         .'Son mot de passe est Soleil#2026.',
         ['Karim Benali'],
     );
@@ -174,21 +182,21 @@ test('every kind of data is masked in one realistic ticket', function () {
         "[NOM_1] ([EMAIL_1], [TELEPHONE_1]) n'accède plus au VPN depuis [IP_1]. Son mot de passe est [MOT_DE_PASSE_1]"
     );
 
-    foreach (['Karim', 'Benali', 'exemple.fr', '06 12', '192.168', 'Soleil'] as $leak) {
+    foreach (['Karim', 'Benali', 'exemple.test', '06 39', '192.168', 'Soleil'] as $leak) {
         expect($masked->text)->not->toContain($leak);
     }
 });
 
 test('unmasking puts the real values back in an answer', function () {
     $masked = $this->masker->mask(
-        'Karim Benali (karim.benali@exemple.fr) est bloqué depuis 192.168.10.5.',
+        'Karim Benali (karim.benali@exemple.test) est bloqué depuis 192.168.10.5.',
         ['Karim Benali'],
     );
 
     $answer = 'Bonjour [NOM_1], votre poste [IP_1] est débloqué. Nous vous écrivons à [EMAIL_1].';
 
     expect($this->masker->unmask($answer, $masked))
-        ->toBe('Bonjour Karim Benali, votre poste 192.168.10.5 est débloqué. Nous vous écrivons à karim.benali@exemple.fr.');
+        ->toBe('Bonjour Karim Benali, votre poste 192.168.10.5 est débloqué. Nous vous écrivons à karim.benali@exemple.test.');
 });
 
 test('a masked password is never restored', function () {

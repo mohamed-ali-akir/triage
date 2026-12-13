@@ -6,6 +6,7 @@ use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Models\Category;
 use App\Models\Ticket;
+use App\Support\Like;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -94,7 +95,7 @@ class TicketQueue extends Component
             ->when($this->category !== '', fn (Builder $query) => $query->where('category_id', (int) $this->category))
             ->when($this->scope === 'mine', fn (Builder $query) => $query->where('assignee_id', Auth::id()))
             ->when($this->scope === 'unassigned', fn (Builder $query) => $query->whereNull('assignee_id'))
-            ->when($search !== '', fn (Builder $query) => $query->whereLike('title', '%'.$search.'%'))
+            ->when($search !== '', fn (Builder $query) => Like::contains($query, 'title', $search))
             ->orderByUrgency();
     }
 }

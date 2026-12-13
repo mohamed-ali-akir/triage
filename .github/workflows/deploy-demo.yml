@@ -1,0 +1,159 @@
+name: Déploiement de la démo
+
+# Publishes the public demo (DEMO_MODE=true) on alwaysdata after every successful "CI" run on main.
+# Inactive until the secret DEMO_SSH_KEY and the variables DEMO_SSH_HOST, DEMO_SSH_USER,
+# DEMO_SSH_KNOWN_HOSTS and DEMO_URL exist: the run then ends with a notice and deploys nothing.
+# Step by step: docs/DEPLOIEMENT_DEMO.md.
+#
+# Three jobs, each on its own runner: "check" only knows whether the configuration exists, "build"
+# runs the code of the npm and Composer packages (Vite and its plugins) without any secret, and
+# "deploy" receives the built files and the key but runs no package code. A compromised package can
+# therefore never read the deploy key.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Configuration du déploiement présente
+    # Only a push to main of this repository deploys. A pull request (even from a fork whose branch
+    # is named main) also ends a "CI" run, and its code must never run next to the deploy key.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The secret and the variables live in the "demo" environment, limited to the main branch.
+    environment: demo
+    outputs:
+      present: ${{ steps.config.outputs.present }}
+    steps:
+      # The key is read here only to know whether it exists: nothing is checked out, no package runs.
+      - name: Clé et variables du déploiement
+        id: config
+        env:
+          SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+          SSH_HOST: ${{ vars.DEMO_SSH_HOST }}
+          SSH_USER: ${{ vars.DEMO_SSH_USER }}
+          KNOWN_HOSTS: ${{ vars.DEMO_SSH_KNOWN_HOSTS }}
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: |
+          if [ -n "$SSH_KEY" ] && [ -n "$SSH_HOST" ] && [ -n "$SSH_USER" ] && [ -n "$KNOWN_HOSTS" ] && [ -n "$DEMO_URL" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Déploiement de la démo inactif : DEMO_SSH_KEY ou une variable DEMO_* manque (docs/DEPLOIEMENT_DEMO.md)."
+          fi
+
+  build:
+    name: Compilation des assets (sans secret)
+    needs: check
+    if: needs.check.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Commit testé par la CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # The CSS reads Blade views from vendor/ (@source): the PHP packages are needed to build it.
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Paquets PHP (pour la compilation du CSS seulement)
+        run: composer install --no-dev --no-scripts --no-interaction --no-progress
+
+      - name: Compilation du CSS et du JavaScript
+        run: npm ci && npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: public/build
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Publication sur alwaysdata
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: demo
+    env:
+      SSH_HOST: ${{ vars.DEMO_SSH_HOST }}
+      SSH_USER: ${{ vars.DEMO_SSH_USER }}
+      DEMO_URL: ${{ vars.DEMO_URL }}
+    steps:
+      # The full history: the commit is pushed to the bare repository of the server.
+      - name: Commit testé par la CI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: build
+          path: public/build
+
+      # A slower run must never replace a newer deployment: only the head of main is published.
+      - name: Le commit testé est toujours la tête de main
+        id: fresh
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          main_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$main_sha" = "$HEAD_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Déploiement sauté : $HEAD_SHA n'est plus la tête de main ($main_sha), un run plus récent publiera."
+          fi
+
+      # The key of the server comes from a variable checked once by hand, never from ssh-keyscan
+      # (which would trust whoever answers). If the server changes its key, ssh stops here.
+      - name: Configuration SSH
+        if: steps.fresh.outputs.current == 'true'
+        env:
+          SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEMO_SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host demo\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+
+      - name: Envoi du code et des assets, installation
+        if: steps.fresh.outputs.current == 'true'
+        run: |
+          ssh demo 'test -d triage-demo.git || git init --bare -q triage-demo.git; mkdir -p triage-demo/public'
+          git push --force demo:triage-demo.git HEAD:refs/heads/main
+          ssh demo 'rm -rf triage-demo/public/build'
+          scp -r -q public/build demo:triage-demo/public/build
+          ssh demo 'git --git-dir=triage-demo.git --work-tree=triage-demo checkout -f main && bash triage-demo/deploy/deploy.sh'
+
+      - name: La démo répond
+        if: steps.fresh.outputs.current == 'true'
+        run: curl --fail --silent --show-error --output /dev/null "${DEMO_URL%/}/up"

@@ -634,3 +634,127 @@ Le tableau de bord garde cinq minutes les trois chiffres qui parcourent tous les
 (délais moyens, retards). Les autres sont une requête groupée chacun et restent en direct. Le
 cache ne contient que des nombres : `config/cache.php` interdit de reconstruire des objets PHP
 depuis le cache, pour qu'une fuite de la clé de l'application ne permette pas d'en injecter.
+
+## Application iOS
+
+Le plan et l'avancement sont dans `ios/SPEC.md`, l'architecture dans `docs/ios/ARCHITECTURE.md`.
+
+### D92 — Un package Swift par couche, séparé de l'application
+
+Le cœur de l'application iOS (domaine, cas d'utilisation, client de l'API, logique des écrans)
+est un package Swift, une cible par couche. Un import à rebours (le domaine qui importerait le
+réseau) ne compile pas ; un import transitif non déclaré, que le compilateur laisse passer, est
+refusé par `ios/scripts/check-architecture.swift` dans la CI. Les deux cas ont été démontrés.
+Ce cœur se teste sous Linux.
+
+### D93 — Le projet Xcode est généré
+
+Le fichier `.xcodeproj` est illisible et change à chaque clic dans Xcode. `ios/project.yml`
+(XcodeGen) le décrit en 80 lignes lisibles en revue ; la CI le régénère à chaque exécution, et ni
+le projet ni l'`Info.plist` ne sont commités. Sans Mac, c'est la seule façon raisonnable de
+maintenir un projet Xcode.
+
+### D94 — Sans Mac, la CI fait foi
+
+L'installation de Swift dans l'environnement de développement a été refusée par son garde-fou de
+sécurité. Le cœur est donc vérifié par un job Linux (image officielle `swift`), l'application et
+le simulateur par un job macOS. Pour le Swift, on pousse puis on lit la CI
+(`ios/scripts/ci-status.sh --wait`) : aucun « ça marche » sans le résultat d'un job.
+
+### D95 — Un contrat d'API partagé, écrit par Laravel
+
+Les réponses réelles de l'API v1 sont enregistrées dans `contracts/api-v1/*.json` par le test
+Pest `ApiContractTest`, avec des données fixes (date, comptes, tickets). Laravel échoue dès qu'une
+réponse change ; les tests Swift décodent les mêmes fichiers. Un seul fichier fait foi des deux
+côtés, plutôt que des exemples recopiés à la main qui divergeraient. Le test ne tourne que sur
+SQLite, où les identifiants reviennent en arrière avec la transaction.
+
+### D96 — Des erreurs d'API en français, qui disent pourquoi
+
+Le contrat a montré que l'API répondait parfois en anglais (« Unauthenticated. ») et qu'un 404
+nommait une classe interne (« No query results for model [App\\Models\\Ticket] »). Pour `/api/*`,
+`bootstrap/app.php` remplace ces messages par des phrases françaises, sans détail interne. Les
+refus de la Policy donnent leur raison (ticket clos, ticket d'un autre technicien), et la liste
+filtrée garde son filtre dans ses liens de page.
+
+
+### D97 — Le client de l'API derrière un petit port `HTTPClient`
+
+`TriageAPIClient` construit les requêtes, décode le JSON et traduit chaque code HTTP en
+`TriageError`, mais n'envoie rien lui-même : il passe par un port `HTTPClient` d'une seule méthode.
+L'application le réalise avec `URLSession` (session éphémère : ni cookie, ni cache) ; les tests
+Linux répondent avec les fichiers du contrat. Toute la logique du réseau se teste donc sans réseau.
+
+### D98 — La session dans le trousseau, attachée à l'appareil
+
+Le jeton, son expiration et le profil sont rangés dans le trousseau avec
+`kSecAttrAccessibleWhenUnlockedThisDeviceOnly` : lisibles seulement téléphone déverrouillé, absents
+des sauvegardes et d'un nouvel iPhone. Le mot de passe n'est jamais stocké. Un élément illisible
+(ancienne version) est effacé : l'application revient à l'écran de connexion au lieu d'échouer.
+
+### D99 — Pas d'épinglage de certificat dans la version 1
+
+L'épinglage fige dans l'application la clé du certificat du serveur. Le serveur réel de
+l'entreprise n'existe pas encore : il n'y a pas de clé à épingler, et une clé mal choisie bloque
+toute l'application au renouvellement du certificat. La version 1 s'appuie sur ATS (HTTPS imposé,
+TLS 1.2 minimum). L'épinglage se branchera dans `URLSessionHTTPClient`, par un délégué de session.
+
+### D100 — Les phrases de l'interface dans un catalogue, vérifié par un script
+
+Les écrans écrivent leurs phrases françaises comme clés de `Localizable.xcstrings`. Xcode ne
+signale pas une phrase absente du catalogue : `ios/scripts/check-strings.py` relève chaque chaîne
+donnée à une vue SwiftUI et échoue si elle manque ou si le catalogue garde une clé inutilisée. Il
+tourne dans `make check` et dans la CI. Un message du serveur est affiché tel quel (`verbatim`).
+
+### D101 — Le parcours iOS contre un vrai serveur, dans la CI
+
+Le job `ios-e2e` démarre Laravel sur le runner macOS avec les données de démonstration, puis
+XCUITest joue le parcours du technicien. C'est le seul test qui parle à un vrai serveur ; il a son
+propre schéma (`TriageE2E`) pour ne pas bloquer les tests unitaires. L'application de Debug
+autorise HTTP vers les adresses locales seulement, par un script qui modifie l'`Info.plist` construit.
+
+### D102 — Face ID facultatif, avec le code de l'iPhone en secours
+
+Le verrouillage s'active dans le menu du compte, seulement si l'iPhone a un code. Il utilise
+`.deviceOwnerAuthentication` : si Face ID échoue, le code déverrouille ; si le code a été retiré,
+le verrou s'éteint ; l'écran verrouillé propose aussi la déconnexion. Le technicien n'est donc
+jamais bloqué. Le réglage est un booléen dans `UserDefaults`. L'écran est masqué (et caché à
+VoiceOver) dès que l'application quitte le premier plan, même sans Face ID.
+
+### D103 — Le parcours iOS démarre quand le runner est au calme
+
+Pendant que Xcode compile et que le simulateur démarre, le runner est saturé : `/up` prenait
+jusqu'à 20 s et la connexion du parcours dépassait le délai de 20 s de l'application. Le job coupe
+Spotlight, démarre le simulateur et compile avant le parcours, puis attend que `/up` réponde vite.
+Le serveur de test a la priorité, quatre processus (`--no-reload`), OPcache et un hachage de coût
+4. Le délai de l'application ne change pas : il vaut pour un vrai réseau.
+
+### D104 — Les bibliothèques Android mises à niveau ensemble
+
+Compose 1.13 exige le plugin Android 9.1 et `compileSdk` 37.1 ; les coroutines 1.11 et OkHttp 5
+exigent Kotlin 2.2. Les quatre pull requests de Dependabot échouaient donc chacune seule : la
+mise à niveau est faite d'un bloc (Gradle 9.9, plugin Android 9.5, Kotlin 2.5). Le plugin Android 9
+compile lui-même le Kotlin. `targetSdk` reste à 35 : le relever change le comportement d'Android.
+
+### D105 — Une démo publique en lecture seule, verrouillée sur le serveur
+
+`DEMO_MODE=true` fait du site une vitrine : un bouton par profil, sans mot de passe. Rien ne
+s'écrit, à deux niveaux : le middleware refuse toute requête d'écriture, et pendant les autres la
+base refuse tout `INSERT`, `UPDATE` ou `DELETE` hors sessions, cache et file (`ReadOnlyGuard`).
+L'IA est une simulation déterministe, les e-mails partent dans le vide. La base de la démo lui est
+réservée : elle est recréée chaque nuit (`triage:demo-reset`). Sans `DEMO_MODE`, rien ne change.
+
+### D106 — Deux verrous indépendants avant d'effacer la base de la démo
+
+`triage:demo-reset` lance `migrate:fresh` : `DEMO_MODE` seul ne suffit pas. La base courante doit
+aussi porter le nom donné exprès dans `DEMO_DATABASE`, et être soit vide (aucun utilisateur), soit
+marquée par `DemoSeeder` (une ligne dans `demo_marker`, écrite seulement en mode démo). Une base de
+production n'a jamais ce repère : même avec les deux variables mal recopiées, rien n'est effacé.
+
+### D107 — Les délais du tableau de bord calculés ensemble
+
+`DashboardStatistics::delays()` rend le délai moyen de prise en charge, celui de résolution et le
+résumé des objectifs. Les tickets résolus sont lus une seule fois pour le délai de résolution et
+le respect des objectifs, au lieu de deux parcours complets ; le contrôleur garde le tout en cache
+cinq minutes comme avant. Un ticket résolu sans priorité compte dans la moyenne, pas dans les
+objectifs.

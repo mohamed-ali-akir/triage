@@ -6,6 +6,7 @@ import fr.triage.mobile.core.api.TicketResponse
 import fr.triage.mobile.core.data.InMemoryTokenStore
 import fr.triage.mobile.core.data.TicketRepository
 import fr.triage.mobile.ui.ticket.TicketDetailViewModel
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -30,6 +31,21 @@ class TicketDetailViewModelTest {
         val state = viewModel().state.value
 
         assertEquals(7, state.ticket?.id)
+        assertEquals(listOf("resolved"), state.ticket?.allowedStatuses?.map { it.value })
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `an older reading that answers last does not overwrite the newer one`() {
+        val firstAnswer = CompletableDeferred<TicketResponse>()
+        api.ticketAnswer = { firstAnswer.await() }
+        val viewModel = viewModel()
+
+        api.ticketAnswer = { id -> TicketResponse(ticket(id, allowedStatuses = listOf(resolved))) }
+        viewModel.load()
+        firstAnswer.complete(TicketResponse(ticket(7)))
+
+        val state = viewModel.state.value
         assertEquals(listOf("resolved"), state.ticket?.allowedStatuses?.map { it.value })
         assertFalse(state.isLoading)
     }

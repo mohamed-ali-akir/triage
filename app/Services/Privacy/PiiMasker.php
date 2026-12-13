@@ -32,8 +32,9 @@ class PiiMasker
     // shortly after the word "mot de passe" is treated as the password itself.
     private const NEARBY_PASSWORD_PATTERN = '/\b'.self::SECRET_WORD.'\b(?:\s+[^\s.!?\[]+){0,5}?\s+["\'«]?(?<secret>(?!\[)(?=[^\s"\'»,;]*\d)(?=[^\s"\'»,;]*\pL)[^\s"\'»,;]{6,})/iu';
 
-    // "identifiant : jdupont", "login = jdoe": a login is half of a credential.
-    private const LOGIN_PATTERN = '/\b(?:identifiant|login|nom\s+d\'utilisateur|username)\b\s*'.self::SEPARATOR.'\s*["\'«]?(?<secret>(?!\[)[^\s"\'»,;.]+)/iu';
+    // "identifiant : jdupont", "login = jean.dupont": a login is half of a credential.
+    // Dots inside the login belong to it ("jean.dupont"); a dot that ends the sentence does not.
+    private const LOGIN_PATTERN = '/\b(?:identifiant|login|nom\s+d\'utilisateur|username)\b\s*'.self::SEPARATOR.'\s*["\'«]?(?<secret>(?!\[)[^\s"\'»,;.]+(?:\.[^\s"\'»,;.]+)*)/iu';
 
     private const EMAIL_PATTERN = '/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/iu';
 
@@ -45,7 +46,7 @@ class PiiMasker
 
     private const IPV4_PATTERN = '/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/';
 
-    // French numbers: 06 12 34 56 78, 06.12.34.56.78, +33 6 12 34 56 78, 0033612345678...
+    // French numbers: 06 39 98 12 34, 06.39.98.12.34, +33 6 39 98 12 34, 0033639981234...
     private const PHONE_PATTERN = '/(?<!\d)(?:(?:\+|00)33[\s.\-]?(?:\(0\)[\s.\-]?)?|0)[1-9](?:[\s.\-]?\d{2}){4}(?!\d)/';
 
     // 13 to 19 digits: a bank card or a social security number, whatever the grouping.
@@ -70,7 +71,7 @@ class PiiMasker
         $text = $this->maskPattern($text, self::EMAIL_PATTERN, 'EMAIL', $replacements);
         // IBANs before phone numbers: an IBAN contains groups of digits that look like one.
         $text = $this->maskPattern($text, self::IBAN_PATTERN, 'IBAN', $replacements);
-        // Phone numbers before IPv4: "06.12.34.56.78" would otherwise be read as an IP address.
+        // Phone numbers before IPv4: "06.39.98.12.34" would otherwise be read as an IP address.
         $text = $this->maskPattern($text, self::PHONE_PATTERN, 'TELEPHONE', $replacements);
         $text = $this->maskPattern($text, self::IPV6_PATTERN, 'IP', $replacements);
         $text = $this->maskPattern($text, self::IPV4_PATTERN, 'IP', $replacements);

@@ -1,0 +1,16 @@
+{
+    "status": 201,
+    "headers": {},
+    "body": {
+        "data": {
+            "id": 4,
+            "body": "Le certificat est renouvelé : pouvez-vous réessayer de vous connecter ?",
+            "is_internal": false,
+            "author": {
+                "id": 1,
+                "name": "Thomas Bernard"
+            },
+            "created_at": "2026-11-23T10:00:00+01:00"
+        }
+    }
+}

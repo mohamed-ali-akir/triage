@@ -47,15 +47,17 @@ class CheckAi extends Command
         // A ticket that is never saved, with personal data to exercise the masking.
         $ticket = new Ticket([
             'title' => 'Impossible de me connecter au wifi du bureau',
-            'description' => 'Depuis ce matin mon portable ne trouve plus le wifi « Entreprise ». Joignable au 06 12 34 56 78.',
+            'description' => 'Depuis ce matin mon portable ne trouve plus le wifi « Entreprise ». Joignable au 06 39 98 12 34.',
         ]);
 
+        // Only the lines of this check are read: a queue worker may log real tickets meanwhile.
         $lastLogId = (int) AiLog::query()->max('id');
+        $ownLogs = fn () => AiLog::query()->where('id', '>', $lastLogId)->where('purpose', 'check');
 
         try {
             $classification = $classifier->classify($ticket, 'check');
         } catch (ClassificationFailed) {
-            $errorCode = (string) AiLog::query()->where('id', '>', $lastLogId)->latest('id')->value('error_code');
+            $errorCode = (string) $ownLogs()->latest('id')->value('error_code');
 
             $this->error("Échec de l'appel à l'IA (code : {$errorCode}).");
             $this->line(self::HINTS[$errorCode] ?? 'Consultez le journal de l\'IA dans l\'administration.');
@@ -63,7 +65,7 @@ class CheckAi extends Command
             return self::FAILURE;
         }
 
-        $log = AiLog::query()->where('id', '>', $lastLogId)->latest('id')->firstOrFail();
+        $log = $ownLogs()->latest('id')->firstOrFail();
 
         $this->info('L\'IA répond correctement.');
         $this->table(['Catégorie', 'Priorité', 'Confiance', 'Durée', 'Jetons', 'Coût estimé'], [[

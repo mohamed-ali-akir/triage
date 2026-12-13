@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\TicketStatus;
 use App\Enums\TriageMode;
+use App\Exceptions\InvalidTicketTransition;
 use App\Models\Ticket;
 use App\Services\Tickets\TicketWorkflow;
 use Illuminate\Console\Command;
@@ -29,8 +30,12 @@ class ReleaseStuckTickets extends Command
 
         // Read by blocks: after a long stop of the worker, many tickets can be waiting.
         foreach ($tickets->lazyById(200) as $ticket) {
-            $workflow->queueForValidation($ticket, TriageMode::Manual);
-            $released++;
+            try {
+                $workflow->queueForValidation($ticket, TriageMode::Manual);
+                $released++;
+            } catch (InvalidTicketTransition) {
+                // The AI finished this ticket in the meantime: nothing to release, go on with the others.
+            }
         }
 
         $this->info("{$released} ticket(s) envoyé(s) en tri manuel.");

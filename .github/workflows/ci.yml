@@ -89,7 +89,8 @@ jobs:
     timeout-minutes: 15
     services:
       mysql:
-        image: mysql:8.4
+        # Pinned to one image, like the actions: the "8.4" tag moves with every patch release.
+        image: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
         env:
           MYSQL_ROOT_PASSWORD: secret
           MYSQL_DATABASE: triage_test

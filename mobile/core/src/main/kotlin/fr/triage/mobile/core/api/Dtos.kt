@@ -66,6 +66,8 @@ data class TicketDto(
     @SerialName("updated_at") val updatedAt: String,
     val description: String? = null,
     val messages: List<MessageDto> = emptyList(),
+    // The detail carries the latest messages only: this many older ones are left on the website.
+    @SerialName("earlier_messages_count") val earlierMessagesCount: Int = 0,
     // The server decides what is allowed: the app shows one button per entry.
     @SerialName("allowed_statuses") val allowedStatuses: List<Labelled> = emptyList(),
     @SerialName("can_reply") val canReply: Boolean = false,

@@ -60,3 +60,22 @@ test('the check command needs the categories', function () {
 
     expect($this->ai->calls)->toBe([]);
 });
+
+test('the check command reads its own log, not a line written meanwhile by a queue worker', function () {
+    $this->ai->willFail(AiProviderException::timeout());
+
+    // A worker classifies a real ticket while the check runs, and hits the quota.
+    AiLog::created(function (AiLog $log) {
+        if ($log->purpose === 'check') {
+            AiLog::query()->create([
+                'purpose' => 'classification', 'provider' => 'fake', 'model' => 'fake',
+                'duration_ms' => 10, 'success' => false, 'error_code' => 'rate_limited',
+            ]);
+        }
+    });
+
+    $this->artisan('triage:ai-check')
+        ->expectsOutputToContain('code : timeout')
+        ->doesntExpectOutputToContain('quota')
+        ->assertFailed();
+});

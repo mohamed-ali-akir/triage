@@ -24,7 +24,7 @@ osTicket) ont un socle commun. Une entreprise qui évalue un outil le compare à
 | **Export des données** | Rapports, tableur, sortie de l'outil | **Ajouté** (CSV) |
 | Double authentification, journal de sécurité | Exigence des services informatiques | Présents (voir `SECURITE.md`) |
 | Conformité RGPD | Obligation légale en France | Présente (voir `RGPD.md`) |
-| Application mobile | Technicien en déplacement | Présente (Android) |
+| Application mobile | Technicien en déplacement | Présente (Android et iOS) |
 | Connexion unique (SSO) | Un seul compte pour tous les outils | Non fait |
 | Tickets créés par e-mail | Le canal habituel des salariés | Non fait |
 | Réponses types | Gagner du temps sur les réponses répétitives | Non fait (l'IA propose un brouillon) |

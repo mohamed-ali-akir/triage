@@ -25,7 +25,7 @@ test('the forgotten password form gives the same answer for an unknown address',
 
     $this->flushSession();
 
-    $unknown = $this->post('/forgot-password', ['email' => 'personne@exemple.fr']);
+    $unknown = $this->post('/forgot-password', ['email' => 'personne@exemple.test']);
 
     $unknown->assertSessionHasNoErrors();
 
@@ -56,23 +56,23 @@ test('an unknown address costs a hash too, like the token of a known address', f
     Notification::fake();
     Hash::shouldReceive('make')->once()->andReturn('un-hachage');
 
-    $this->post('/forgot-password', ['email' => 'personne@exemple.fr'])->assertSessionHas('status');
+    $this->post('/forgot-password', ['email' => 'personne@exemple.test'])->assertSessionHas('status');
 });
 
 test('the forgotten password form is rate limited', function () {
     Notification::fake();
 
     foreach (range(1, 5) as $attempt) {
-        $this->post('/forgot-password', ['email' => "personne{$attempt}@exemple.fr"])->assertRedirect();
+        $this->post('/forgot-password', ['email' => "personne{$attempt}@exemple.test"])->assertRedirect();
     }
 
-    $this->post('/forgot-password', ['email' => 'personne6@exemple.fr'])->assertTooManyRequests();
+    $this->post('/forgot-password', ['email' => 'personne6@exemple.test'])->assertTooManyRequests();
 });
 
 test('an unknown account costs a password check, like a known one', function () {
     Cache::forget('auth.placeholder-hash');
 
-    $this->post('/login', ['email' => 'personne@exemple.fr', 'password' => 'whatever']);
+    $this->post('/login', ['email' => 'personne@exemple.test', 'password' => 'whatever']);
 
     // The placeholder hash exists: a hash was verified although no account matched.
     expect(Cache::has('auth.placeholder-hash'))->toBeTrue();
@@ -177,13 +177,13 @@ test('the role and the active flag cannot be mass assigned', function () {
 test('an account created by an administrator must replace its password first', function () {
     $this->actingAs(User::factory()->admin()->create())->post('/admin/users', [
         'name' => 'Nouvelle Recrue',
-        'email' => 'Nouvelle.Recrue@Exemple.fr',
+        'email' => 'Nouvelle.Recrue@Exemple.test',
         'role' => UserRole::User->value,
         'password' => 'mot-de-passe-provisoire',
     ])->assertSessionHasNoErrors();
 
     // The address is stored in lower case, which is how the login form looks it up.
-    $user = User::query()->where('email', 'nouvelle.recrue@exemple.fr')->sole();
+    $user = User::query()->where('email', 'nouvelle.recrue@exemple.test')->sole();
 
     expect($user->must_change_password)->toBeTrue();
 
@@ -294,7 +294,7 @@ test('the current password cannot be guessed without limit from an open session'
 });
 
 test('the token of a reset link cannot be guessed without limit', function () {
-    $attempt = ['email' => 'quelqu-un@exemple.fr', 'token' => 'au-hasard', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password'];
+    $attempt = ['email' => 'quelqu-un@exemple.test', 'token' => 'au-hasard', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password'];
 
     foreach (range(1, 5) as $try) {
         $this->post('/reset-password', $attempt)->assertSessionHasErrors();

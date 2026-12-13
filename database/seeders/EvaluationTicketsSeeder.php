@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Optional: load the sixty tickets of the evaluation set as real tickets,
- * to fill the queue for a demonstration or a load test.
+ * to fill the queue for a demonstration or a load test on a development machine.
  *
  *     php artisan db:seed --class=EvaluationTicketsSeeder
  *
@@ -26,6 +26,14 @@ class EvaluationTicketsSeeder extends Seeder
 
     public function run(): void
     {
+        // Like DemoSeeder: sixty fake tickets on real accounts would notify real people
+        // and fill the real queue. Development machine and tests only.
+        if (! app()->environment('local', 'testing')) {
+            $this->command?->warn('Tickets d\'évaluation ignorés : ils sont réservés au développement.');
+
+            return;
+        }
+
         $requesters = User::query()->where('role', UserRole::User)->where('is_active', true)->get();
 
         if ($requesters->isEmpty()) {

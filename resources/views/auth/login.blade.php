@@ -1,6 +1,25 @@
 <x-layouts.guest title="Connexion">
     <h1 class="mb-4 text-lg font-semibold">Connexion</h1>
 
+    @if (config('demo.enabled'))
+        <section aria-labelledby="demo-title" class="mb-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <h2 id="demo-title" class="font-semibold">Essayer la démo</h2>
+            <p class="mt-1">
+                Sans inscription : données fictives, lecture seule, aucun e-mail envoyé, IA simulée.
+                Tout est remis à zéro chaque nuit.
+            </p>
+
+            <div class="mt-3 grid gap-2 sm:grid-cols-3">
+                @foreach (['utilisateur' => 'Salarié', 'technicien' => 'Technicien', 'administrateur' => 'Administrateur'] as $profile => $label)
+                    <form method="POST" action="{{ route('demo.start', $profile) }}">
+                        @csrf
+                        <x-button variant="secondary" class="w-full">{{ $label }}</x-button>
+                    </form>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if (session('status'))
         <p role="status" class="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{{ session('status') }}</p>
     @endif

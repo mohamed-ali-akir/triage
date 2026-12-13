@@ -96,7 +96,8 @@ class OllamaProvider implements AiProvider
 
         $url = parse_url((string) $this->config['base_url']);
 
-        return ($url['scheme'] ?? 'http') !== 'https'
-            && ! in_array($url['host'] ?? '', ['localhost', '127.0.0.1', '[::1]', '::1'], true);
+        // Scheme and host are case-insensitive: HTTPS://… is encrypted, and LOCALHOST is this machine.
+        return strtolower($url['scheme'] ?? 'http') !== 'https'
+            && ! in_array(strtolower($url['host'] ?? ''), ['localhost', '127.0.0.1', '[::1]', '::1'], true);
     }
 }

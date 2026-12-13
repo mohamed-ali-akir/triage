@@ -94,7 +94,7 @@ php artisan triage:purge-old-tickets --dry-run
 |---|---|
 | **Accès** | Chaque salarié voit ses tickets et ses messages dans l'application. L'administrateur peut fournir une copie sur demande. |
 | **Rectification** | L'administrateur corrige le nom, l'adresse e-mail ou le service depuis l'écran « Comptes ». |
-| **Effacement** | `php artisan triage:anonymize-user adresse@exemple.fr` : le nom et l'adresse sont remplacés, le compte est désactivé, ses tickets sont vidés de leur contenu, ses notifications sont supprimées. Son nom et son adresse sont aussi retirés des tickets, des messages et des brouillons écrits par d'autres. |
+| **Effacement** | `php artisan triage:anonymize-user adresse@exemple.test` : le nom et l'adresse sont remplacés, le compte est désactivé, ses tickets sont vidés de leur contenu, ses notifications sont supprimées. Son nom et son adresse sont aussi retirés des tickets, des messages et des brouillons écrits par d'autres. |
 | **Opposition au traitement par l'IA** | L'IA peut être désactivée pour toute l'application (`AI_ENABLED=false`). Il n'y a pas de désactivation par personne : c'est une limite actuelle. |
 
 Le compte anonymisé n'est pas supprimé de la base : il reste une coquille (« Utilisateur

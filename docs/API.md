@@ -1,6 +1,6 @@
 # API REST de l'application mobile
 
-Cette API sert l'application Android du technicien. Elle réutilise les mêmes règles que le
+Cette API sert les applications Android et iOS du technicien. Elle réutilise les mêmes règles que le
 site web : mêmes Policies, même machine à états, mêmes notifications.
 
 - **Adresse de base** : `https://votre-serveur/api/v1`
@@ -127,6 +127,10 @@ Le détail ajoute la description, le fil de discussion (notes internes comprises
 technicien a le droit de faire** : l'application affiche un bouton par statut de
 `allowed_statuses`, sans connaître elle-même la machine à états.
 
+Comme la page web à son ouverture, le fil ne contient que les 50 derniers messages, du plus ancien
+au plus récent ; `earlier_messages_count` donne le nombre de messages plus anciens laissés de côté
+(lisibles sur le site).
+
 Réponse `200` :
 
 ```json
@@ -153,6 +157,7 @@ Réponse `200` :
                 "created_at": "2026-11-23T12:19:50+01:00"
             }
         ],
+        "earlier_messages_count": 0,
         "allowed_statuses": [ { "value": "in_progress", "label": "En cours" } ],
         "can_reply": true
     }
@@ -164,7 +169,7 @@ ou un ticket non assigné renvoie une erreur 403, pour qu'un téléphone perdu n
 
 | Code | Cas |
 |---|---|
-| 404 | Le ticket n'existe pas. |
+| 404 | Le ticket n'existe pas : `{"message": "Ressource introuvable."}`. |
 
 ## PATCH /tickets/{id}/status
 
@@ -217,11 +222,14 @@ Comme sur le site, un compte envoie au plus 10 messages par minute (`LIMIT_MESSA
 
 | Code | Cas |
 |---|---|
-| 403 | Le ticket est clos. |
+| 403 | Le ticket est clos : `{"message": "Ce ticket est clos : la discussion est fermée."}`. |
 | 422 | Message vide ou trop long. |
 | 429 | Plus de 10 messages en une minute. |
 
 ## Erreurs
+
+Les messages d'erreur sont en français et ne nomment jamais une classe interne. Un refus d'une
+Policy donne sa raison quand il en a une (ticket clos, ticket d'un autre technicien).
 
 Toutes les erreurs sont en JSON, avec au minimum un champ `message`.
 
@@ -241,6 +249,37 @@ Exemple d'erreur de validation :
     "errors": { "body": ["Le champ message est obligatoire."] }
 }
 ```
+
+## Contrat de l'API
+
+Le dossier `contracts/api-v1/` contient une réponse réelle de l'API par cas : connexion réussie
+ou refusée, profil, liste, détail, changement de statut, message, erreurs 401, 403, 404, 422 et
+429, déconnexion. Chaque fichier a la forme suivante :
+
+```json
+{ "status": 429, "headers": { "retry-after": "60" }, "body": { "message": "Trop de requêtes. Réessayez dans un instant." } }
+```
+
+- `status` : le code HTTP ;
+- `headers` : seulement les en-têtes que l'application lit (aujourd'hui `retry-after`) ;
+- `body` : le corps JSON, ou `null` quand la réponse est vide (déconnexion, code 204).
+
+Ces fichiers sont écrits par le test Pest `tests/Feature/Api/ApiContractTest.php`, à partir de
+données fixes : date du jour figée au 23 novembre 2026 à 10 h (heure de Paris), comptes et tickets
+créés un par un, toujours dans le même ordre. Seul le jeton de la connexion, tiré au hasard, est
+remplacé par `1|contract-token`. Les tests de l'application iOS décodent ces mêmes fichiers : si
+l'API change, le test Laravel échoue en nommant le fichier concerné, et on vérifie les
+applications mobiles avant d'accepter le changement.
+
+Après un changement voulu de l'API, régénérer les fichiers puis relire le diff :
+
+```bash
+UPDATE_CONTRACTS=1 php artisan test --filter=ApiContract
+```
+
+Ne jamais modifier ces fichiers à la main. Le test ne tourne que sur SQLite (il est ignoré sur
+MySQL) : sur MySQL, les identifiants auto-incrémentés ne reviennent pas en arrière avec la
+transaction de chaque test, donc les `id` des réponses changeraient d'une exécution à l'autre.
 
 ## Données exposées
 

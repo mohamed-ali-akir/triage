@@ -104,7 +104,7 @@ test('the evaluation set is masked like any ticket', function () {
 
     // Ticket 2 of the set contains a phone number.
     expect($this->ai->calls[1]['user'])->toContain('[TELEPHONE_1]')
-        ->not->toContain('06 45 12 78 90');
+        ->not->toContain('06 39 98 45 12');
 });
 
 test('several models can be compared in one run', function () {
